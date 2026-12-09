@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Stand the Go1 up, lay it down, or release it to damping (LOW-level mode).
+
+    ros2 run go1_bringup stand up      # activate stand_controller, rise in 3 s
+    ros2 run go1_bringup stand down    # lower in 3 s, then release to damping
+    ros2 run go1_bringup stand damp    # release immediately (legs go soft)
+
+Options: --duration SEC (default 3.0), --namespace NS (default go1).
+"""
+
+import argparse
+import sys
+
+import rclpy
+from builtin_interfaces.msg import Duration
+from control_msgs.action import FollowJointTrajectory
+from controller_manager_msgs.srv import SwitchController
+from rclpy.action import ActionClient
+from rclpy.utilities import remove_ros_args
+from trajectory_msgs.msg import JointTrajectoryPoint
+
+CONTROLLER = 'stand_controller'
+JOINTS = [f'{leg}_{part}_joint'
+          for leg in ('FR', 'FL', 'RR', 'RL')
+          for part in ('hip', 'thigh', 'calf')]
+# (hip, thigh, calf) per leg, radians
+POSES = {
+    'up': [0.0, 0.9, -1.8] * 4,     # standing
+    'down': [0.0, 1.15, -2.65] * 4,  # lying, legs folded (calf limit is -2.72)
+}
+
+
+def call(node, client, request, what):
+    if not client.wait_for_service(timeout_sec=5.0):
+        node.get_logger().error(f'{client.srv_name} not available - is go1_low running?')
+        return None
+    future = client.call_async(request)
+    rclpy.spin_until_future_complete(node, future, timeout_sec=10.0)
+    if future.result() is None or not future.result().ok:
+        node.get_logger().error(f'Failed to {what}.')
+        return None
+    return future.result()
+
+
+def switch(node, client, activate=(), deactivate=()):
+    req = SwitchController.Request()
+    req.activate_controllers = list(activate)
+    req.deactivate_controllers = list(deactivate)
+    req.strictness = SwitchController.Request.BEST_EFFORT  # already active/inactive is fine
+    verb = 'activate' if activate else 'deactivate'
+    return call(node, client, req, f'{verb} {CONTROLLER}') is not None
+
+
+def move_to(node, pose, duration):
+    action = ActionClient(node, FollowJointTrajectory, f'{CONTROLLER}/follow_joint_trajectory')
+    if not action.wait_for_server(timeout_sec=5.0):
+        node.get_logger().error(f'{CONTROLLER} action server not available.')
+        return False
+
+    point = JointTrajectoryPoint()
+    point.positions = pose
+    point.time_from_start = Duration(sec=int(duration), nanosec=int(duration % 1 * 1e9))
+    goal = FollowJointTrajectory.Goal()
+    goal.trajectory.joint_names = JOINTS
+    goal.trajectory.points = [point]
+
+    send = action.send_goal_async(goal)
+    rclpy.spin_until_future_complete(node, send, timeout_sec=5.0)
+    handle = send.result()
+    if handle is None or not handle.accepted:
+        node.get_logger().error('Trajectory goal rejected.')
+        return False
+
+    result = handle.get_result_async()
+    rclpy.spin_until_future_complete(node, result, timeout_sec=duration + 5.0)
+    if result.result() is None:
+        node.get_logger().error('Timed out waiting for the motion to finish.')
+        return False
+    code = result.result().result.error_code
+    if code != FollowJointTrajectory.Result.SUCCESSFUL:
+        node.get_logger().error(f'Motion failed: {result.result().result.error_string}')
+        return False
+    return True
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('action', choices=['up', 'down', 'damp'])
+    parser.add_argument('--duration', type=float, default=3.0, help='motion time in seconds')
+    parser.add_argument('--namespace', default='go1')
+    args = parser.parse_args(remove_ros_args(sys.argv)[1:])
+
+    rclpy.init()
+    node = rclpy.create_node('go1_stand', namespace=args.namespace)
+    cm = node.create_client(SwitchController, 'controller_manager/switch_controller')
+    ok = False
+    try:
+        if args.action == 'damp':
+            ok = switch(node, cm, deactivate=[CONTROLLER])
+        elif switch(node, cm, activate=[CONTROLLER]):
+            node.get_logger().info(f'Moving to "{args.action}" over {args.duration:.1f} s ...')
+            ok = move_to(node, POSES[args.action], args.duration)
+            if ok and args.action == 'down':
+                ok = switch(node, cm, deactivate=[CONTROLLER])
+        if ok:
+            node.get_logger().info('Done.' if args.action != 'damp' else 'Released to damping.')
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == '__main__':
+    main()

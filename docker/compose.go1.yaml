@@ -11,6 +11,9 @@ x-go1-control: &go1-control
   environment:
     ROS_DOMAIN_ID: "${ROS_DOMAIN_ID:-0}"
     RMW_IMPLEMENTATION: "${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}"
+    # UDP only: Fast DDS shared memory breaks between containers running as
+    # different users (this one is root, the devcontainer is uid 1000).
+    FASTDDS_BUILTIN_TRANSPORTS: "${FASTDDS_BUILTIN_TRANSPORTS:-UDPv4}"
   stop_signal: SIGINT
   stop_grace_period: 10s
 
@@ -32,6 +35,12 @@ services:
       - low
     volumes:
       - ${GO1_LOW_PARAMS:-../config/params.low.yaml}:/ros2_ws/config/params.yaml:ro
+    # Let the controller manager run its 500 Hz loop with real-time (FIFO) priority
+    cap_add:
+      - SYS_NICE
+    ulimits:
+      rtprio: 99
+      memlock: -1
     command: >
       ros2 launch go1_bringup go1_low.launch.py
       params_file:=/ros2_ws/config/params.yaml

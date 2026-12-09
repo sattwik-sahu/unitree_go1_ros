@@ -1,0 +1,39 @@
+# Low-level (ros2_control) parameters. "/**/" = any namespace (default "go1").
+# Hardware gains/limits live in the URDF: src/go1_description/xacro/ros2_control.xacro
+
+/**/controller_manager:
+  ros__parameters:
+    update_rate: 500  # Hz - Unitree recommends 500 Hz - 1 kHz for low-level
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    imu_sensor_broadcaster:
+      type: imu_sensor_broadcaster/IMUSensorBroadcaster
+    # Loaded INACTIVE: joints stay in damping until you run `stand up`
+    stand_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+/**/imu_sensor_broadcaster:
+  ros__parameters:
+    sensor_name: imu_sensor
+    frame_id: imu_link
+
+/**/stand_controller:
+  ros__parameters:
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+    # Claims only position: kp/kd fall back to position_kp/position_kd from the URDF
+    command_interfaces: [position]
+    state_interfaces: [position, velocity]
+    allow_partial_joints_goal: false
