@@ -9,9 +9,26 @@
       type: joint_state_broadcaster/JointStateBroadcaster
     imu_sensor_broadcaster:
       type: imu_sensor_broadcaster/IMUSensorBroadcaster
-    # Loaded INACTIVE: joints stay in damping until you run `stand up`
+    # Everything below is loaded INACTIVE: joints stay in damping until you
+    # activate a controller (`stand up` does this for stand_controller).
+
+    # Smooth moves: trajectory_msgs/JointTrajectory or the FollowJointTrajectory action
     stand_controller:
       type: joint_trajectory_controller/JointTrajectoryController
+
+    # Streaming commands: std_msgs/Float64MultiArray, 12 values in `joints` order.
+    # They claim different interfaces, so you can combine them, e.g.
+    # position + kp + kd (PD with your gains) or effort + kd (torque control).
+    position_controller:
+      type: position_controllers/JointGroupPositionController
+    velocity_controller:
+      type: velocity_controllers/JointGroupVelocityController
+    effort_controller:
+      type: effort_controllers/JointGroupEffortController
+    kp_controller:
+      type: forward_command_controller/ForwardCommandController
+    kd_controller:
+      type: forward_command_controller/ForwardCommandController
 
 /**/imu_sensor_broadcaster:
   ros__parameters:
@@ -37,3 +54,87 @@
     command_interfaces: [position]
     state_interfaces: [position, velocity]
     allow_partial_joints_goal: false
+
+# Order of the 12 values in every Float64MultiArray command
+
+/**/position_controller:
+  ros__parameters:
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+
+/**/velocity_controller:
+  ros__parameters:
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+
+/**/effort_controller:
+  ros__parameters:
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+
+/**/kp_controller:
+  ros__parameters:
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+    interface_name: kp
+
+/**/kd_controller:
+  ros__parameters:
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+    interface_name: kd

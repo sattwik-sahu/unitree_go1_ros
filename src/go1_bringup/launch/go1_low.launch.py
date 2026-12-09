@@ -3,7 +3,8 @@
 Starts robot_state_publisher, the controller manager (Go1LowLevelHardware) and:
   * joint_state_broadcaster  -> <ns>/joint_states
   * imu_sensor_broadcaster   -> <ns>/imu_sensor_broadcaster/imu
-  * stand_controller         -> loaded INACTIVE (joints stay in damping)
+  * stand_controller, position/velocity/effort/kp/kd_controller -> loaded
+    INACTIVE (joints stay in damping until you activate one)
 
 Then: `ros2 run go1_bringup stand up | down | damp`.
 """
@@ -66,5 +67,6 @@ def generate_launch_description():
         robot_model,
         controller_manager,
         spawner('joint_state_broadcaster', 'imu_sensor_broadcaster'),
-        spawner('stand_controller', inactive=True),
+        spawner('stand_controller', 'position_controller', 'velocity_controller',
+                'effort_controller', 'kp_controller', 'kd_controller', inactive=True),
     ])

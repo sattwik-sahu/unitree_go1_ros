@@ -3,7 +3,7 @@
 
     ros2 run go1_bringup stand up      # activate stand_controller, rise in 3 s
     ros2 run go1_bringup stand down    # lower in 3 s, then release to damping
-    ros2 run go1_bringup stand damp    # release immediately (legs go soft)
+    ros2 run go1_bringup stand damp    # release ALL controllers (legs go soft)
 
 Options: --duration SEC (default 3.0), --namespace NS (default go1).
 """
@@ -20,6 +20,9 @@ from rclpy.utilities import remove_ros_args
 from trajectory_msgs.msg import JointTrajectoryPoint
 
 CONTROLLER = 'stand_controller'
+# Streaming controllers from params.low.yaml: released whenever `stand` takes over
+OTHERS = ['position_controller', 'velocity_controller', 'effort_controller',
+          'kp_controller', 'kd_controller']
 JOINTS = [f'{leg}_{part}_joint'
           for leg in ('FR', 'FL', 'RR', 'RL')
           for part in ('hip', 'thigh', 'calf')]
@@ -97,8 +100,8 @@ def main():
     ok = False
     try:
         if args.action == 'damp':
-            ok = switch(node, cm, deactivate=[CONTROLLER])
-        elif switch(node, cm, activate=[CONTROLLER]):
+            ok = switch(node, cm, deactivate=[CONTROLLER, *OTHERS])
+        elif switch(node, cm, activate=[CONTROLLER], deactivate=OTHERS):
             node.get_logger().info(f'Moving to "{args.action}" over {args.duration:.1f} s ...')
             ok = move_to(node, POSES[args.action], args.duration)
             if ok and args.action == 'down':

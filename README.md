@@ -34,6 +34,55 @@ ros2 launch go1_bringup go1_low.launch.py \
 > [!WARNING]
 > Low-level control means **you** keep the robot upright. Hang it up for first runs and keep the remote in hand.
 
+## Topics
+
+All topics are under the `/go1` namespace. Every message type is a standard ROS 2 type; there are no Unitree messages.
+
+### Both modes
+
+| Topic | Type | What it does |
+|---|---|---|
+| `joint_states` | `sensor_msgs/JointState` | 12 joint angles, velocities, torques |
+| `robot_description` | `std_msgs/String` | URDF of the Go1 |
+| `/tf`, `/tf_static` | `tf2_msgs/TFMessage` | every link's pose, from `robot_state_publisher` |
+
+### High-level (`--profile high`)
+
+| Topic | Type | Dir | What it does |
+|---|---|---|---|
+| `cmd_vel` | `geometry_msgs/Twist` | in | walk: `linear.x/y` m/s, `angular.z` rad/s. Stops if silent for 0.25 s |
+| `odom` | `nav_msgs/Odometry` | out | robot's own odometry (drifts) + TF `odom → base_link` |
+| `imu` | `sensor_msgs/Imu` | out | orientation, angular velocity, acceleration |
+| `battery` | `sensor_msgs/BatteryState` | out | charge, voltage, current, cell voltages |
+
+### Low-level (`--profile low`)
+
+Commands go through standard [ros2_controllers](https://control.ros.org/jazzy/doc/ros2_controllers/doc/controllers_index.html). Every controller below starts **inactive**, so the joints are in damping until you activate one.
+
+| Topic | Type | Dir | What it does |
+|---|---|---|---|
+| `position_controller/commands` | `std_msgs/Float64MultiArray` | in | 12 target angles (rad) |
+| `velocity_controller/commands` | `std_msgs/Float64MultiArray` | in | 12 target velocities (rad/s) |
+| `effort_controller/commands` | `std_msgs/Float64MultiArray` | in | 12 feed-forward torques (N·m) |
+| `kp_controller/commands` | `std_msgs/Float64MultiArray` | in | 12 stiffness gains |
+| `kd_controller/commands` | `std_msgs/Float64MultiArray` | in | 12 damping gains |
+| `stand_controller/joint_trajectory` | `trajectory_msgs/JointTrajectory` | in | smooth, time-parameterised moves |
+| `stand_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory` | action | same, with feedback (used by `stand`) |
+| `imu_sensor_broadcaster/imu` | `sensor_msgs/Imu` | out | IMU |
+| `dynamic_joint_states` | `control_msgs/DynamicJointState` | out | every joint interface |
+
+Each motor computes `tau = kp·(q* − q) + kd·(dq* − dq) + tau_ff`. The 12 values are always in this order:
+`FR_hip, FR_thigh, FR_calf, FL_hip, FL_thigh, FL_calf, RR_hip, RR_thigh, RR_calf, RL_hip, RL_thigh, RL_calf`.
+
+```bash
+# PD position control: activate, then stream targets
+ros2 control switch_controllers -c /go1/controller_manager --activate position_controller
+ros2 topic pub --once /go1/position_controller/commands std_msgs/msg/Float64MultiArray \
+  "{data: [0.0, 0.9, -1.8, 0.0, 0.9, -1.8, 0.0, 0.9, -1.8, 0.0, 0.9, -1.8]}"
+```
+
+See the [low-level docs](https://sattwik-sahu.github.io/unitree_go1_ros/low-level/#send-commands) for torque control, custom gains and safety notes.
+
 ## Packages
 
 | Package | Contents |
