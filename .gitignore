@@ -4,3 +4,7 @@ log/
 compile_commands.json
 # Personal editor preferences
 .vscode/settings.json
+
+# Docs build output
+site/
+.cache/
