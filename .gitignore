@@ -1,0 +1,6 @@
+build/
+install/
+log/
+compile_commands.json
+# Personal editor preferences
+.vscode/settings.json

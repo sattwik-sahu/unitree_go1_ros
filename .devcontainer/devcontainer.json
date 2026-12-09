@@ -1,0 +1,33 @@
+{
+  "name": "go1-dev",
+  "build": {
+    "dockerfile": "../docker/Dockerfile",
+    "context": "..",
+    "target": "dev",
+    "args": { "ROS_DISTRO": "jazzy" }
+  },
+
+  "workspaceMount": "source=${localWorkspaceFolder},target=/ros2_ws,type=bind",
+  "workspaceFolder": "/ros2_ws",
+  "remoteUser": "ubuntu",
+
+  "runArgs": ["--network=host", "--ipc=host"],
+  "containerEnv": {
+    "ROS_DOMAIN_ID": "0",
+    "RMW_IMPLEMENTATION": "rmw_fastrtps_cpp",
+    "COLCON_DEFAULTS_FILE": "/ros2_ws/.devcontainer/colcon-defaults.yaml"
+  },
+
+  "postCreateCommand": "sudo apt-get update && rosdep install --from-paths src --ignore-src -y",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "llvm-vs-code-extensions.vscode-clangd",
+        "ms-python.python",
+        "charliermarsh.ruff",
+        "metaphore.kanagawa-vscode-color-theme"
+      ]
+    }
+  }
+}

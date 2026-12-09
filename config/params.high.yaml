@@ -1,0 +1,16 @@
+/**/go1_high_level:
+  ros__parameters:
+    # Command limits (floats must be written with a decimal point)
+    max_vx: 1.0           # m/s
+    max_vy: 0.2           # m/s
+    max_wz: 1.57          # rad/s
+    cmd_vel_timeout: 0.25 # s - robot stops if cmd_vel goes quiet
+    state_timeout: 0.5    # s - warn if robot state packets stop
+    low_battery_warn_percent: 25
+
+    # State publishing
+    state_publish_rate: 50.0
+    publish_tf: true
+    odom_frame: odom
+    base_frame: base_link
+    imu_frame: imu_link

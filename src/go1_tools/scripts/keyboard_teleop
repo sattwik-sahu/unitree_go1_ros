@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Keyboard teleop for the Go1, designed around the driver's cmd_vel watchdog.
+
+teleop_twist_keyboard publishes once per key event. While a key is held, the
+OS waits ~0.5 s before auto-repeat starts, which is longer than the driver's
+cmd_vel_timeout, so the robot would walk -> stop -> walk. This node instead
+publishes at a fixed rate while a key is held (a key counts as held for
+`hold_time` after its last event), then sends one zero Twist and goes quiet so
+the driver's timeout returns the robot to standing.
+
+Run it with `ros2 run` (it needs the terminal's keyboard; `ros2 launch` does
+not give child processes stdin):
+
+    ros2 run go1_tools keyboard_teleop
+    ros2 run go1_tools keyboard_teleop --ros-args -r __ns:=/other_ns -p speed:=0.2
+"""
+
+import select
+import sys
+import termios
+import time
+import tty
+
+import rclpy
+from geometry_msgs.msg import Twist
+from rclpy.signals import SignalHandlerOptions
+
+HELP = """
+Go1 keyboard teleop - hold a key to move, release to stop
+----------------------------------------------------------
+   u    i    o       i / ,     : forward / backward
+   j    k    l       j / l     : turn left / right
+   m    ,    .       u o m .   : move + turn
+                     J / L     : strafe left / right (shift)
+                     k / space : stop
+
+   q/z : all speeds +/-10%   w/x : linear +/-10%   e/c : angular +/-10%
+   Ctrl-C : quit
+"""
+
+# key -> (vx, vy, wz) as multiples of (speed, speed, turn)
+MOVES = {
+    'i': (1, 0, 0), ',': (-1, 0, 0),
+    'j': (0, 0, 1), 'l': (0, 0, -1),
+    'u': (1, 0, 1), 'o': (1, 0, -1),
+    'm': (-1, 0, -1), '.': (-1, 0, 1),
+    'J': (0, 1, 0), 'L': (0, -1, 0),
+}
+# key -> (speed factor, turn factor)
+SCALES = {
+    'q': (1.1, 1.1), 'z': (0.9, 0.9),
+    'w': (1.1, 1.0), 'x': (0.9, 1.0),
+    'e': (1.0, 1.1), 'c': (1.0, 0.9),
+}
+STOP_KEYS = ('k', ' ')
+
+
+def make_twist(move, speed, turn):
+    msg = Twist()
+    msg.linear.x = move[0] * speed
+    msg.linear.y = move[1] * speed
+    msg.angular.z = move[2] * turn
+    return msg
+
+
+def main():
+    if not sys.stdin.isatty():
+        sys.exit('keyboard_teleop needs an interactive terminal: '
+                 'start it with `ros2 run`, not `ros2 launch`.')
+
+    # Handle Ctrl-C ourselves so we can still publish a final zero command.
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    # Default namespace; `--ros-args -r __ns:=/x` overrides it.
+    node = rclpy.create_node('keyboard_teleop', namespace='go1')
+
+    speed = node.declare_parameter('speed', 0.3).value          # m/s
+    turn = node.declare_parameter('turn', 0.8).value            # rad/s
+    rate = node.declare_parameter('rate', 20.0).value           # Hz
+    hold_time = node.declare_parameter('hold_time', 0.6).value  # s, > key-repeat delay
+
+    pub = node.create_publisher(Twist, 'cmd_vel', 10)
+
+    old_term = termios.tcgetattr(sys.stdin)
+    tty.setcbreak(sys.stdin.fileno())  # keys arrive immediately, Ctrl-C still works
+
+    print(HELP)
+    print(f'Publishing to {pub.topic_name}   speed {speed:.2f} m/s   turn {turn:.2f} rad/s')
+
+    move = (0, 0, 0)
+    last_key = 0.0
+    moving = False
+    period = 1.0 / rate
+    next_tick = time.monotonic()
+
+    try:
+        while True:
+            ready, _, _ = select.select(
+                [sys.stdin], [], [], max(0.0, next_tick - time.monotonic()))
+            if ready:
+                key = sys.stdin.read(1)
+                if key in MOVES:
+                    move = MOVES[key]
+                    last_key = time.monotonic()
+                elif key in SCALES:
+                    speed *= SCALES[key][0]
+                    turn *= SCALES[key][1]
+                    print(f'speed {speed:.2f} m/s   turn {turn:.2f} rad/s')
+                elif key in STOP_KEYS:
+                    move = (0, 0, 0)
+
+            now = time.monotonic()
+            if now < next_tick:
+                continue
+            next_tick = max(next_tick + period, now)
+
+            held = move != (0, 0, 0) and (now - last_key) < hold_time
+            if held:
+                pub.publish(make_twist(move, speed, turn))
+                moving = True
+            elif moving:
+                pub.publish(Twist())  # one explicit stop, then go quiet
+                moving = False
+                move = (0, 0, 0)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        pub.publish(Twist())
+        termios.tcsetattr(sys.stdin, termios.TCSADRAIN, old_term)
+        node.destroy_node()
+        rclpy.try_shutdown()
+
+
+if __name__ == '__main__':
+    main()

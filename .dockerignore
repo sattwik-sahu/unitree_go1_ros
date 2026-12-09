@@ -1,0 +1,6 @@
+build/
+install/
+log/
+.git/
+# Dev/operator-only tools: never part of the robot image
+src/go1_tools/

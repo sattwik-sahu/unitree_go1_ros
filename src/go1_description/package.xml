@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>go1_description</name>
+  <version>0.0.0</version>
+  <description>
+    Unitree Go1 URDF/xacro model and meshes, ported to ROS 2 from
+    unitreerobotics/unitree_ros (robots/go1_description, commit 9f64f72).
+  </description>
+  <maintainer email="sahusattwik@gmail.com">Sattwik Sahu</maintainer>
+  <license>BSD-3-Clause</license>
+  <author>Unitree Robotics</author>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>xacro</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
