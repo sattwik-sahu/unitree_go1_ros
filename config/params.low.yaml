@@ -1,0 +1,148 @@
+# Low-level (ros2_control) parameters. "/**/" = any namespace (default "go1").
+# Hardware gains/limits live in the URDF: src/go1_description/xacro/ros2_control.xacro
+
+# Robot connection (UDP). Not a real node: go1_low.launch.py reads this block
+# and passes it into the URDF, where the ros2_control hardware plugin sees it.
+/**/go1_hardware:
+  ros__parameters:
+    robot_ip: "192.168.123.10"  # motion controller; low level needs the wired link
+    robot_port: 8007
+    local_port: 8090
+
+/**/controller_manager:
+  ros__parameters:
+    update_rate: 500  # Hz - Unitree recommends 500 Hz - 1 kHz for low-level
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    imu_sensor_broadcaster:
+      type: imu_sensor_broadcaster/IMUSensorBroadcaster
+    # Everything below is loaded INACTIVE: joints stay in damping until you
+    # activate a controller (`stand up` does this for stand_controller).
+
+    # Smooth moves: trajectory_msgs/JointTrajectory or the FollowJointTrajectory action
+    stand_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    # Streaming commands: std_msgs/Float64MultiArray, 12 values in `joints` order.
+    # They claim different interfaces, so you can combine them, e.g.
+    # position + kp + kd (PD with your gains) or effort + kd (torque control).
+    position_controller:
+      type: position_controllers/JointGroupPositionController
+    velocity_controller:
+      type: velocity_controllers/JointGroupVelocityController
+    effort_controller:
+      type: effort_controllers/JointGroupEffortController
+    kp_controller:
+      type: forward_command_controller/ForwardCommandController
+    kd_controller:
+      type: forward_command_controller/ForwardCommandController
+
+/**/imu_sensor_broadcaster:
+  ros__parameters:
+    sensor_name: imu_sensor
+    frame_id: imu_link
+
+/**/stand_controller:
+  ros__parameters:
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+    # Claims only position: kp/kd fall back to position_kp/position_kd from the URDF
+    command_interfaces: [position]
+    state_interfaces: [position, velocity]
+    allow_partial_joints_goal: false
+
+# Order of the 12 values in every Float64MultiArray command
+
+/**/position_controller:
+  ros__parameters:
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+
+/**/velocity_controller:
+  ros__parameters:
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+
+/**/effort_controller:
+  ros__parameters:
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+
+/**/kp_controller:
+  ros__parameters:
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+    interface_name: kp
+
+/**/kd_controller:
+  ros__parameters:
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+    interface_name: kd

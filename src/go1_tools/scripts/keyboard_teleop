@@ -56,6 +56,7 @@ STOP_KEYS = ('k', ' ')
 
 
 def make_twist(move, speed, turn):
+    """Build a Twist from a MOVES entry scaled by speed/turn."""
     msg = Twist()
     msg.linear.x = move[0] * speed
     msg.linear.y = move[1] * speed
@@ -64,6 +65,7 @@ def make_twist(move, speed, turn):
 
 
 def main():
+    """Read keys, publish cmd_vel while held, send zero on release/exit."""
     if not sys.stdin.isatty():
         sys.exit('keyboard_teleop needs an interactive terminal: '
                  'start it with `ros2 run`, not `ros2 launch`.')

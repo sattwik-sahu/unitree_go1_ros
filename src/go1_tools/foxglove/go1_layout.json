@@ -1,0 +1,290 @@
+{
+  "configById": {
+    "3D!go1": {
+      "cameraState": {
+        "distance": 2.256249999997842,
+        "perspective": true,
+        "phi": 68.50812407681535,
+        "thetaOffset": -141.11521418021294,
+        "targetOffset": [
+          -0.03171945866660576,
+          -0.028652649997937544,
+          -0.0030279237118997757
+        ],
+        "fovy": 45,
+        "near": 0.01,
+        "far": 5000,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "followMode": "follow-pose",
+      "followTf": "base_link",
+      "scene": {
+        "enableStats": false,
+        "transforms": {
+          "visible": true
+        }
+      },
+      "transforms": {
+        "editable": false,
+        "frame:base_link": {
+          "visible": true
+        },
+        "frame:trunk": {
+          "visible": false
+        },
+        "frame:camera_chin": {
+          "visible": false
+        },
+        "frame:camera_optical_chin": {
+          "visible": false
+        },
+        "frame:camera_face": {
+          "visible": false
+        },
+        "frame:camera_optical_face": {
+          "visible": false
+        },
+        "frame:camera_left": {
+          "visible": false
+        },
+        "frame:camera_laserscan_link_left": {
+          "visible": false
+        },
+        "frame:camera_optical_left": {
+          "visible": false
+        },
+        "frame:camera_rearDown": {
+          "visible": false
+        },
+        "frame:camera_optical_rearDown": {
+          "visible": false
+        },
+        "frame:camera_right": {
+          "visible": false
+        },
+        "frame:camera_laserscan_link_right": {
+          "visible": false
+        },
+        "frame:camera_optical_right": {
+          "visible": false
+        },
+        "frame:FL_hip": {
+          "visible": false
+        },
+        "frame:FL_thigh": {
+          "visible": false
+        },
+        "frame:FL_calf": {
+          "visible": false
+        },
+        "frame:FL_foot": {
+          "visible": false
+        },
+        "frame:FL_calf_rotor": {
+          "visible": false
+        },
+        "frame:FL_thigh_rotor": {
+          "visible": false
+        },
+        "frame:FL_hip_rotor": {
+          "visible": false
+        },
+        "frame:FR_hip": {
+          "visible": false
+        },
+        "frame:FR_thigh": {
+          "visible": false
+        },
+        "frame:FR_calf": {
+          "visible": false
+        },
+        "frame:FR_foot": {
+          "visible": false
+        },
+        "frame:FR_calf_rotor": {
+          "visible": false
+        },
+        "frame:FR_thigh_rotor": {
+          "visible": false
+        },
+        "frame:FR_hip_rotor": {
+          "visible": false
+        },
+        "frame:imu_link": {
+          "visible": false
+        },
+        "frame:RL_hip": {
+          "visible": false
+        },
+        "frame:RL_thigh": {
+          "visible": false
+        },
+        "frame:RL_calf": {
+          "visible": false
+        },
+        "frame:RL_foot": {
+          "visible": false
+        },
+        "frame:RL_calf_rotor": {
+          "visible": false
+        },
+        "frame:RL_thigh_rotor": {
+          "visible": false
+        },
+        "frame:RL_hip_rotor": {
+          "visible": false
+        },
+        "frame:RR_hip": {
+          "visible": false
+        },
+        "frame:RR_thigh": {
+          "visible": false
+        },
+        "frame:RR_calf": {
+          "visible": false
+        },
+        "frame:RR_foot": {
+          "visible": false
+        },
+        "frame:RR_calf_rotor": {
+          "visible": false
+        },
+        "frame:RR_thigh_rotor": {
+          "visible": false
+        },
+        "frame:RR_hip_rotor": {
+          "visible": false
+        },
+        "frame:ultraSound_face": {
+          "visible": false
+        },
+        "frame:ultraSound_left": {
+          "visible": false
+        },
+        "frame:ultraSound_right": {
+          "visible": false
+        }
+      },
+      "topics": {
+        "/robot_description": {
+          "visible": false
+        }
+      },
+      "layers": {
+        "grid-go1": {
+          "layerId": "foxglove.Grid",
+          "instanceId": "grid-go1",
+          "label": "Grid",
+          "visible": true,
+          "size": 10,
+          "divisions": 10,
+          "lineWidth": 1,
+          "color": "#248eff40",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "order": 1
+        },
+        "urdf-go1": {
+          "layerId": "foxglove.Urdf",
+          "instanceId": "urdf-go1",
+          "label": "Go1",
+          "visible": true,
+          "sourceType": "topic",
+          "topic": "/go1/robot_description",
+          "displayMode": "auto",
+          "fallbackColor": "#ffffff",
+          "order": 2,
+          "opacity": 0.8,
+          "showOutlines": false,
+          "controlMode": "jointStates",
+          "jointStatesTopic": "/go1/joint_states",
+          "showAxis": false,
+          "axisScale": 1
+        }
+      },
+      "fixedFrame": "base_link",
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "imageMode": {}
+    },
+    "Plot!imu": {
+      "title": "IMU angular velocity (high: /go1/imu, low: imu_sensor_broadcaster)",
+      "paths": [
+        {
+          "value": "/go1/imu_sensor_broadcaster/imu.angular_velocity.x",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "id": "9222019a-2e94-4493-a347-af8d9b1763da"
+        },
+        {
+          "value": "/go1/imu_sensor_broadcaster/imu.angular_velocity.y",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "id": "c6512154-2c08-4a55-a03b-8905a45dfae5"
+        },
+        {
+          "value": "/go1/imu_sensor_broadcaster/imu.angular_velocity.z",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "id": "6c5d70e3-11a6-44b8-80e9-a5e90cf68ad1"
+        },
+        {
+          "value": "/go1/imu_sensor_broadcaster/imu.angular_velocity.x",
+          "enabled": true,
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/go1/imu_sensor_broadcaster/imu.angular_velocity.y",
+          "enabled": true,
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/go1/imu_sensor_broadcaster/imu.angular_velocity.z",
+          "enabled": true,
+          "timestampMethod": "receiveTime"
+        }
+      ],
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "followingViewWidth": 10,
+      "isSynced": true
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": {
+    "first": "3D!go1",
+    "second": "Plot!imu",
+    "direction": "column",
+    "splitPercentage": 75
+  }
+}

@@ -1,0 +1,99 @@
+<?xml version="1.0"?>
+<!--
+  ros2_control description of the Go1 (used in LOW-level mode only;
+  robot_state_publisher ignores this block, so high-level is unaffected).
+
+  Per joint:   command  position, velocity, effort, kp, kd
+               state    position, velocity, effort
+  Sensors:     imu_sensor (orientation / angular_velocity / linear_acceleration)
+               FR_foot ... RL_foot (force.z, raw foot-pad reading)
+
+  use_mock_hardware:=true swaps the real robot for mock_components/GenericSystem,
+  which echoes commands back as state - handy for testing without a robot.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <xacro:macro name="go1_ros2_joint" params="name initial">
+        <joint name="${name}">
+            <command_interface name="position"/>
+            <command_interface name="velocity"/>
+            <command_interface name="effort"/>
+            <command_interface name="kp"/>
+            <command_interface name="kd"/>
+            <state_interface name="position">
+                <!-- initial_value: only used by the mock hardware -->
+                <param name="initial_value">${initial}</param>
+            </state_interface>
+            <state_interface name="velocity"><param name="initial_value">0.0</param></state_interface>
+            <state_interface name="effort"><param name="initial_value">0.0</param></state_interface>
+        </joint>
+    </xacro:macro>
+
+    <xacro:macro name="go1_ros2_leg" params="prefix">
+        <!-- mock hardware starts lying down, like the real robot -->
+        <xacro:go1_ros2_joint name="${prefix}_hip_joint" initial="0.0"/>
+        <xacro:go1_ros2_joint name="${prefix}_thigh_joint" initial="1.15"/>
+        <xacro:go1_ros2_joint name="${prefix}_calf_joint" initial="-2.65"/>
+    </xacro:macro>
+
+    <xacro:macro name="go1_ros2_foot" params="prefix">
+        <sensor name="${prefix}_foot">
+            <state_interface name="force.z"><param name="initial_value">0.0</param></state_interface>
+        </sensor>
+    </xacro:macro>
+
+    <xacro:macro name="go1_ros2_control" params="use_mock_hardware robot_ip robot_port local_port">
+        <ros2_control name="Go1System" type="system">
+            <hardware>
+                <xacro:if value="${use_mock_hardware}">
+                    <plugin>mock_components/GenericSystem</plugin>
+                </xacro:if>
+                <xacro:unless value="${use_mock_hardware}">
+                    <plugin>go1_driver/Go1LowLevelHardware</plugin>
+                    <param name="robot_ip">${robot_ip}</param>
+                    <param name="robot_port">${robot_port}</param>
+                    <param name="local_port">${local_port}</param>
+                    <!-- Unitree PowerProtect: 1..10 = 10%..100% power limit. Start at 1. -->
+                    <param name="power_protect_level">1</param>
+                    <!-- defaults when a controller commands position/velocity but not kp/kd -->
+                    <param name="position_kp">80.0</param>
+                    <param name="position_kd">3.0</param>
+                    <!-- joints nobody commands are held in damping with this kd -->
+                    <param name="damping_kd">1.0</param>
+                    <param name="kp_max">200.0</param>
+                    <param name="kd_max">10.0</param>
+                    <param name="effort_max">20.0</param>
+                    <param name="connect_timeout">2.0</param>
+                    <param name="state_timeout">0.1</param>
+                    <param name="imu_sensor">imu_sensor</param>
+                </xacro:unless>
+            </hardware>
+
+            <xacro:go1_ros2_leg prefix="FR"/>
+            <xacro:go1_ros2_leg prefix="FL"/>
+            <xacro:go1_ros2_leg prefix="RR"/>
+            <xacro:go1_ros2_leg prefix="RL"/>
+
+            <sensor name="imu_sensor">
+                <state_interface name="orientation.x"><param name="initial_value">0.0</param></state_interface>
+                <state_interface name="orientation.y"><param name="initial_value">0.0</param></state_interface>
+                <state_interface name="orientation.z"><param name="initial_value">0.0</param></state_interface>
+                <state_interface name="orientation.w">
+                    <param name="initial_value">1.0</param>
+                </state_interface>
+                <state_interface name="angular_velocity.x"><param name="initial_value">0.0</param></state_interface>
+                <state_interface name="angular_velocity.y"><param name="initial_value">0.0</param></state_interface>
+                <state_interface name="angular_velocity.z"><param name="initial_value">0.0</param></state_interface>
+                <state_interface name="linear_acceleration.x"><param name="initial_value">0.0</param></state_interface>
+                <state_interface name="linear_acceleration.y"><param name="initial_value">0.0</param></state_interface>
+                <state_interface name="linear_acceleration.z"><param name="initial_value">9.81</param></state_interface>
+            </sensor>
+
+            <xacro:go1_ros2_foot prefix="FR"/>
+            <xacro:go1_ros2_foot prefix="FL"/>
+            <xacro:go1_ros2_foot prefix="RR"/>
+            <xacro:go1_ros2_foot prefix="RL"/>
+        </ros2_control>
+    </xacro:macro>
+
+</robot>
