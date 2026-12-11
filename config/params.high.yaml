@@ -14,3 +14,8 @@
     odom_frame: odom
     base_frame: base_link
     imu_frame: imu_link
+
+    # Robot connection (UDP)
+    robot_ip: "192.168.123.161"   # Ethernet. Wi-Fi hotspot: "192.168.12.1"
+    robot_port: 8082
+    local_port: 8090

@@ -1,7 +1,16 @@
+# Run the Go1 driver in a container (deploy image).
+#
+#   docker compose --profile high up          # high level (sport mode)
+#   docker compose --profile low up           # low level (ros2_control)
+#   docker compose --profile high --profile zenoh up   # + Zenoh router
+#
+# Settings come from your shell or a .env file next to this one
+# (copy .env.example): ROS_DOMAIN_ID, RMW_IMPLEMENTATION, GO1_* paths.
+
 x-go1-control: &go1-control
   image: go1_control:deploy
   build:
-    context: ..
+    context: .
     dockerfile: docker/Dockerfile
     target: deploy
     args:
@@ -10,6 +19,7 @@ x-go1-control: &go1-control
   ipc: host
   environment:
     ROS_DOMAIN_ID: "${ROS_DOMAIN_ID:-0}"
+    # rmw_fastrtps_cpp | rmw_cyclonedds_cpp | rmw_zenoh_cpp (needs the zenoh profile)
     RMW_IMPLEMENTATION: "${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}"
     # UDP only: Fast DDS shared memory breaks between containers running as
     # different users (this one is root, the devcontainer is uid 1000).
@@ -23,7 +33,7 @@ services:
     profiles:
       - high
     volumes:
-      - ${GO1_HIGH_PARAMS:-../config/params.high.yaml}:/ros2_ws/config/params.yaml:ro
+      - ${GO1_HIGH_PARAMS:-./config/params.high.yaml}:/ros2_ws/config/params.yaml:ro
     command: >
       ros2 launch go1_bringup go1_high.launch.py
       params_file:=/ros2_ws/config/params.yaml
@@ -34,7 +44,7 @@ services:
     profiles:
       - low
     volumes:
-      - ${GO1_LOW_PARAMS:-../config/params.low.yaml}:/ros2_ws/config/params.yaml:ro
+      - ${GO1_LOW_PARAMS:-./config/params.low.yaml}:/ros2_ws/config/params.yaml:ro
     # Let the controller manager run its 500 Hz loop with real-time (FIFO) priority
     cap_add:
       - SYS_NICE
@@ -45,3 +55,10 @@ services:
       ros2 launch go1_bringup go1_low.launch.py
       params_file:=/ros2_ws/config/params.yaml
       namespace:=${GO1_NAMESPACE:-go1}
+
+  # rmw_zenoh needs one router per machine. Skip it if one already runs.
+  zenoh_router:
+    <<: *go1-control
+    profiles:
+      - zenoh
+    command: ros2 run rmw_zenoh_cpp rmw_zenohd

@@ -14,7 +14,7 @@ Both modes publish the robot model (`robot_state_publisher`), `joint_states` and
 ```bash
 git clone --recursive https://github.com/sattwik-sahu/unitree_go1_ros.git
 cd unitree_go1_ros
-docker compose -f docker/compose.go1.yaml --profile high up   # high-level
+docker compose --profile high up   # high-level
 ```
 
 Then drive it from the [devcontainer](setup.md):

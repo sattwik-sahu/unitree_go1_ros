@@ -7,7 +7,7 @@ Send body velocities; Unitree's onboard controller walks and balances.
 === "Docker (robot)"
 
     ```bash
-    docker compose -f docker/compose.go1.yaml --profile high up
+    docker compose --profile high up
     ```
 
 === "Devcontainer"
@@ -46,6 +46,8 @@ ros2 run go1_tools keyboard_teleop
 | `max_vx`, `max_vy`, `max_wz` | 0.4, 0.2, 1.0 | velocity limits (m/s, rad/s) |
 | `cmd_vel_timeout` | 0.25 | stop if `cmd_vel` goes quiet (s) |
 | `publish_tf` | true | set false when an EKF owns `odom → base_link` |
+| `robot_ip` | `192.168.123.161` | Ethernet. Wi-Fi hotspot: `192.168.12.1` |
+| `robot_port`, `local_port` | 8082, 8090 | UDP ports (Unitree defaults) |
 
 !!! note "Floats need a decimal point"
     Write `1.0`, not `1`, or the node refuses to start (`InvalidParameterTypeException`).

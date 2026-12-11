@@ -10,11 +10,13 @@ ROS 2 **Jazzy** driver for the Unitree Go1, in Docker, with **high-level** (`cmd
 git clone --recursive https://github.com/sattwik-sahu/unitree_go1_ros.git
 cd unitree_go1_ros && git lfs pull
 
+cp .env.example .env   # optional: domain ID, middleware
+
 # high-level: walk with cmd_vel
-docker compose -f docker/compose.go1.yaml --profile high up
+docker compose --profile high up
 
 # low-level: joint control via ros2_control (joints start in damping)
-docker compose -f docker/compose.go1.yaml --profile low up
+docker compose --profile low up
 ```
 
 From the devcontainer (`devpod up . --ide openvscode`):
@@ -81,7 +83,14 @@ ros2 topic pub --once /go1/position_controller/commands std_msgs/msg/Float64Mult
   "{data: [0.0, 0.9, -1.8, 0.0, 0.9, -1.8, 0.0, 0.9, -1.8, 0.0, 0.9, -1.8]}"
 ```
 
-See the [low-level docs](https://sattwik-sahu.github.io/unitree_go1_ros/low-level/#send-commands) for torque control, custom gains and safety notes.
+See [Controllers](https://sattwik-sahu.github.io/unitree_go1_ros/controllers/) for velocity/torque control and custom gains, and [Sensors](https://sattwik-sahu.github.io/unitree_go1_ros/sensors/) for what IMU, foot sensors etc. report.
+
+## Configuration
+
+| What | Where |
+|---|---|
+| Robot IP, ports, limits | `config/params.high.yaml`, `config/params.low.yaml` |
+| Domain ID, middleware (Fast DDS / Cyclone / Zenoh) | `.env` (see `.env.example`) |
 
 ## Packages
 
@@ -90,7 +99,7 @@ See the [low-level docs](https://sattwik-sahu.github.io/unitree_go1_ros/low-leve
 | `go1_driver` | high-level node, low-level ros2_control hardware plugin |
 | `go1_description` | URDF/xacro + meshes (shared by both modes) |
 | `go1_bringup` | launch files, `stand` command |
-| `go1_tools` | keyboard teleop, Foxglove bridge (dev only) |
+| `go1_tools` | keyboard teleop, Foxglove bridge + layout (dev only) |
 
 ## Acknowledgements
 

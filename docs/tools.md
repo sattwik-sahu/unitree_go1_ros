@@ -29,7 +29,13 @@ ros2 launch go1_tools foxglove.launch.py
 ```
 
 Open [Foxglove](https://app.foxglove.dev) → **Open connection** → `ws://localhost:8765`.
-The 3D panel shows the robot from `/go1/robot_description`.
+
+Then **Layout → Import from file** → `src/go1_tools/foxglove/go1_layout.json`.
+It has a 3D view with the robot model (from `/go1/robot_description`) and an IMU plot.
+
+!!! note "Meshes"
+    The bridge serves the meshes (`package://go1_description/...`), so launch it from a shell
+    with the workspace sourced. The body mesh is 64 MB: give it a few seconds the first time.
 
 !!! warning "Local only by default"
     The bridge listens on `127.0.0.1`. With host networking, `address:=0.0.0.0` exposes

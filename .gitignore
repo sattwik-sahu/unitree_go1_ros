@@ -8,3 +8,6 @@ compile_commands.json
 # Docs build output
 site/
 .cache/
+
+# Local compose settings
+.env

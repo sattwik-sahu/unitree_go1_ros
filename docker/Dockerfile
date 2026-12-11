@@ -9,6 +9,12 @@ ENV UNITREE_SDK_DIR=${UNITREE_SDK_DIR}
 # Copy the Unitree Legged SDK into the image
 COPY utils/unitree_legged_sdk/include ${UNITREE_SDK_DIR}/include
 COPY utils/unitree_legged_sdk/lib/cpp ${UNITREE_SDK_DIR}/lib/cpp
+# Alternative ROS middlewares (default stays Fast DDS). Pick one at runtime
+# with RMW_IMPLEMENTATION=rmw_cyclonedds_cpp | rmw_zenoh_cpp (see .env.example)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ros-${ROS_DISTRO}-rmw-cyclonedds-cpp \
+        ros-${ROS_DISTRO}-rmw-zenoh-cpp \
+    && rm -rf /var/lib/apt/lists/*
 # Set workspace dir
 WORKDIR /ros2_ws
 # Set entrypoint and default command
@@ -27,8 +33,6 @@ RUN echo "ubuntu ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/ubuntu \
     && chmod 0440 /etc/sudoers.d/ubuntu \
     && chown ubuntu:ubuntu /ros2_ws
 USER ubuntu
-RUN rosdep update \
-    && echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> ~/.bashrc
 RUN rosdep update \
     && echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> ~/.bashrc \
     && echo "[ -f /ros2_ws/install/setup.bash ] && source /ros2_ws/install/setup.bash" >> ~/.bashrc

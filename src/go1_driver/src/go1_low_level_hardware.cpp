@@ -65,9 +65,12 @@ Go1LowLevelHardware::CallbackReturn Go1LowLevelHardware::on_init(
   };
 
   try {
-    robot_ip_ = param("robot_ip", "192.168.123.10");
-    robot_port_ = std::stoi(param("robot_port", "8007"));
-    local_port_ = std::stoi(param("local_port", "8090"));
+    const auto d = UdpConfig::low_level_defaults();
+    udp_config_.robot_ip = param("robot_ip", d.robot_ip);
+    udp_config_.robot_port =
+      static_cast<uint16_t>(std::stoi(param("robot_port", std::to_string(d.robot_port))));
+    udp_config_.local_port =
+      static_cast<uint16_t>(std::stoi(param("local_port", std::to_string(d.local_port))));
     power_protect_level_ = std::clamp(std::stoi(param("power_protect_level", "1")), 1, 10);
     position_kp_ = std::stod(param("position_kp", "80.0"));
     position_kd_ = std::stod(param("position_kd", "3.0"));
@@ -161,13 +164,14 @@ Go1LowLevelHardware::CallbackReturn Go1LowLevelHardware::on_configure(
     }
   }
 
-  udp_ = std::make_unique<ul::UDP>(ul::LOWLEVEL, local_port_, robot_ip_.c_str(), robot_port_);
+  udp_ = std::make_unique<ul::UDP>(
+    ul::LOWLEVEL, udp_config_.local_port, udp_config_.robot_ip.c_str(), udp_config_.robot_port);
   safety_ = std::make_unique<ul::Safety>(ul::LeggedType::Go1);
   udp_->InitCmdData(cmd_);
   reset_commands();
 
-  RCLCPP_INFO(get_logger(), "Configured: LOW-level UDP %d -> %s:%d", local_port_,
-    robot_ip_.c_str(), robot_port_);
+  RCLCPP_INFO(get_logger(), "Configured: LOW-level UDP %u -> %s:%u", udp_config_.local_port,
+    udp_config_.robot_ip.c_str(), udp_config_.robot_port);
   return CallbackReturn::SUCCESS;
 }
 
@@ -201,9 +205,9 @@ Go1LowLevelHardware::CallbackReturn Go1LowLevelHardware::on_activate(
   if (!connected) {
     RCLCPP_ERROR(
       get_logger(),
-      "No LowState from %s:%d within %.1f s. Is the robot in LOW-level mode "
+      "No LowState from %s:%u within %.1f s. Is the robot in LOW-level mode "
       "(remote: L2+A, L2+B, L1+L2+START) and is this machine on 192.168.123.x?",
-      robot_ip_.c_str(), robot_port_, connect_timeout_);
+      udp_config_.robot_ip.c_str(), udp_config_.robot_port, connect_timeout_);
     return CallbackReturn::ERROR;
   }
 

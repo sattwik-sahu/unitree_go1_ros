@@ -1,6 +1,14 @@
 # Low-level (ros2_control) parameters. "/**/" = any namespace (default "go1").
 # Hardware gains/limits live in the URDF: src/go1_description/xacro/ros2_control.xacro
 
+# Robot connection (UDP). Not a real node: go1_low.launch.py reads this block
+# and passes it into the URDF, where the ros2_control hardware plugin sees it.
+/**/go1_hardware:
+  ros__parameters:
+    robot_ip: "192.168.123.10"  # motion controller; low level needs the wired link
+    robot_port: 8007
+    local_port: 8090
+
 /**/controller_manager:
   ros__parameters:
     update_rate: 500  # Hz - Unitree recommends 500 Hz - 1 kHz for low-level

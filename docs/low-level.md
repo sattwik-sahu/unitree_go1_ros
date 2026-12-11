@@ -18,7 +18,7 @@ With the robot lying down, on the Unitree remote (see Unitree's manual for your 
 === "Docker (robot)"
 
     ```bash
-    docker compose -f docker/compose.go1.yaml --profile low up
+    docker compose --profile low up
     ```
 
 === "Devcontainer"
@@ -71,76 +71,7 @@ When a controller stops, its commands are cleared: those joints fall back to dam
 
 ## Send commands
 
-Only standard ROS 2 messages: no Unitree types. Every controller starts **inactive**; activate the ones you need.
-
-| Controller | Topic (in `/go1`) | Message |
-|---|---|---|
-| `position_controller` | `position_controller/commands` | `std_msgs/Float64MultiArray` (12 rad) |
-| `velocity_controller` | `velocity_controller/commands` | `std_msgs/Float64MultiArray` (12 rad/s) |
-| `effort_controller` | `effort_controller/commands` | `std_msgs/Float64MultiArray` (12 N·m) |
-| `kp_controller` | `kp_controller/commands` | `std_msgs/Float64MultiArray` (12 gains) |
-| `kd_controller` | `kd_controller/commands` | `std_msgs/Float64MultiArray` (12 gains) |
-| `stand_controller` | `stand_controller/joint_trajectory` | `trajectory_msgs/JointTrajectory` |
-
-Value order: `FR_hip, FR_thigh, FR_calf, FL_hip, FL_thigh, FL_calf, RR_hip, RR_thigh, RR_calf, RL_hip, RL_thigh, RL_calf`.
-
-Each controller claims a different interface, so you can **combine** them:
-
-=== "Position (default gains)"
-
-    ```bash
-    ros2 control switch_controllers -c /go1/controller_manager --activate position_controller
-    ros2 topic pub -r 50 /go1/position_controller/commands std_msgs/msg/Float64MultiArray \
-      "{data: [0.0, 0.9, -1.8, 0.0, 0.9, -1.8, 0.0, 0.9, -1.8, 0.0, 0.9, -1.8]}"
-    ```
-
-=== "Position + your gains"
-
-    ```bash
-    ros2 control switch_controllers -c /go1/controller_manager \
-      --activate position_controller kp_controller kd_controller
-    ros2 topic pub --once /go1/kp_controller/commands std_msgs/msg/Float64MultiArray \
-      "{data: [40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 40.0]}"
-    ros2 topic pub --once /go1/kd_controller/commands std_msgs/msg/Float64MultiArray \
-      "{data: [2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0]}"
-    # then stream position targets as above
-    ```
-
-=== "Torque"
-
-    ```bash
-    ros2 control switch_controllers -c /go1/controller_manager \
-      --activate effort_controller kd_controller
-    ros2 topic pub --once /go1/kd_controller/commands std_msgs/msg/Float64MultiArray \
-      "{data: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}"
-    ros2 topic pub -r 500 /go1/effort_controller/commands std_msgs/msg/Float64MultiArray \
-      "{data: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}"
-    ```
-
-=== "Python"
-
-    ```python
-    import rclpy
-    from std_msgs.msg import Float64MultiArray
-
-    rclpy.init()
-    node = rclpy.create_node("my_gait")
-    pub = node.create_publisher(Float64MultiArray, "/go1/position_controller/commands", 10)
-    stand = [0.0, 0.9, -1.8] * 4
-    node.create_timer(0.002, lambda: pub.publish(Float64MultiArray(data=stand)))  # 500 Hz
-    rclpy.spin(node)
-    ```
-
-!!! danger "No smoothing"
-    `position_controller` jumps straight to the target. Start from the current pose
-    (read `/go1/joint_states`), or use `stand up` first and move from there.
-
-!!! note "One owner per interface"
-    `stand_controller` and `position_controller` both claim `position`. Switch in one call:
-    `--deactivate stand_controller --activate position_controller`.
-    Deactivating a controller clears its commands: those joints go back to damping.
-
-Your own controller (C++ or a standard one)? Add it to `config/params.low.yaml`; it gets the same interfaces.
+See [Controllers](controllers.md): activate position, velocity, effort or trajectory control.
 
 ## Safety behaviour
 
@@ -158,4 +89,10 @@ ros2 control set_hardware_component_state -c /go1/controller_manager Go1System i
 ros2 control set_hardware_component_state -c /go1/controller_manager Go1System active
 ```
 
-Gains, limits and the robot IP live in `src/go1_description/xacro/ros2_control.xacro`.
+## Configure
+
+| What | Where |
+|---|---|
+| Robot IP / UDP ports | `go1_hardware` block in `config/params.low.yaml` |
+| Default gains, limits, `power_protect_level` | `src/go1_description/xacro/ros2_control.xacro` |
+| Controllers, update rate | `config/params.low.yaml` |

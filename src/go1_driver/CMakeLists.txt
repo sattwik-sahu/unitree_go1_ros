@@ -37,6 +37,7 @@ set_target_properties(unitree_legged_sdk PROPERTIES
 # ---- Nodes ----
 add_executable(high_level_node src/high_level_node.cpp)
 target_compile_features(high_level_node PUBLIC cxx_std_17)
+target_include_directories(high_level_node PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(high_level_node
   unitree_legged_sdk
   rclcpp::rclcpp

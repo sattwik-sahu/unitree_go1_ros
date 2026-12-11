@@ -13,8 +13,8 @@
 
   "runArgs": ["--network=host", "--ipc=host"],
   "containerEnv": {
-    "ROS_DOMAIN_ID": "0",
-    "RMW_IMPLEMENTATION": "rmw_fastrtps_cpp",
+    "ROS_DOMAIN_ID": "${localEnv:ROS_DOMAIN_ID:0}",
+    "RMW_IMPLEMENTATION": "${localEnv:RMW_IMPLEMENTATION:rmw_fastrtps_cpp}",
     "FASTDDS_BUILTIN_TRANSPORTS": "UDPv4",
     "COLCON_DEFAULTS_FILE": "/ros2_ws/.devcontainer/colcon-defaults.yaml"
   },

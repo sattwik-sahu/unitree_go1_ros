@@ -22,6 +22,8 @@ sudo nmcli con add type ethernet ifname <eth-iface> con-name go1 \
 ping 192.168.123.161   # high-level controller
 ```
 
+Other IP (e.g. Wi-Fi)? Set `robot_ip` in `config/params.high.yaml` / `config/params.low.yaml`.
+
 ## 3. Devcontainer
 
 Open the repo with [DevPod](https://devpod.sh) (works with VS Code, Codium or the browser):
@@ -29,6 +31,9 @@ Open the repo with [DevPod](https://devpod.sh) (works with VS Code, Codium or th
 ```bash
 devpod up . --ide openvscode
 ```
+
+Shared network with other ROS 2 users? Pick your own domain first, on the host:
+`export ROS_DOMAIN_ID=42`.
 
 Inside the container:
 

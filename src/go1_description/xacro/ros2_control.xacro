@@ -42,7 +42,7 @@
         </sensor>
     </xacro:macro>
 
-    <xacro:macro name="go1_ros2_control" params="use_mock_hardware robot_ip">
+    <xacro:macro name="go1_ros2_control" params="use_mock_hardware robot_ip robot_port local_port">
         <ros2_control name="Go1System" type="system">
             <hardware>
                 <xacro:if value="${use_mock_hardware}">
@@ -51,8 +51,8 @@
                 <xacro:unless value="${use_mock_hardware}">
                     <plugin>go1_driver/Go1LowLevelHardware</plugin>
                     <param name="robot_ip">${robot_ip}</param>
-                    <param name="robot_port">8007</param>
-                    <param name="local_port">8090</param>
+                    <param name="robot_port">${robot_port}</param>
+                    <param name="local_port">${local_port}</param>
                     <!-- Unitree PowerProtect: 1..10 = 10%..100% power limit. Start at 1. -->
                     <param name="power_protect_level">1</param>
                     <!-- defaults when a controller commands position/velocity but not kp/kd -->

@@ -34,6 +34,7 @@ POSES = {
 
 
 def call(node, client, request, what):
+    """Call a service and wait; return the response, or None on failure."""
     if not client.wait_for_service(timeout_sec=5.0):
         node.get_logger().error(f'{client.srv_name} not available - is go1_low running?')
         return None
@@ -46,6 +47,7 @@ def call(node, client, request, what):
 
 
 def switch(node, client, activate=(), deactivate=()):
+    """Activate/deactivate controllers in one switch_controller call."""
     req = SwitchController.Request()
     req.activate_controllers = list(activate)
     req.deactivate_controllers = list(deactivate)
@@ -55,6 +57,7 @@ def switch(node, client, activate=(), deactivate=()):
 
 
 def move_to(node, pose, duration):
+    """Move all 12 joints to `pose` in `duration` s via stand_controller."""
     action = ActionClient(node, FollowJointTrajectory, f'{CONTROLLER}/follow_joint_trajectory')
     if not action.wait_for_server(timeout_sec=5.0):
         node.get_logger().error(f'{CONTROLLER} action server not available.')
@@ -87,6 +90,7 @@ def move_to(node, pose, duration):
 
 
 def main():
+    """Parse the action (up | down | damp) and run it."""
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('action', choices=['up', 'down', 'damp'])

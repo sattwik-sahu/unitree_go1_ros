@@ -9,3 +9,6 @@ src/go1_tools/
 docs/
 zensical.toml
 site/
+
+# Local settings
+.env

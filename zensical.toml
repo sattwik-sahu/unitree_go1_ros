@@ -6,11 +6,14 @@ repo_url = "https://github.com/sattwik-sahu/unitree_go1_ros"
 repo_name = "sattwik-sahu/unitree_go1_ros"
 edit_uri = "edit/main/docs/"
 docs_dir = "docs"
+extra_css = ["stylesheets/catppuccin.css"]
 nav = [
   { "Home" = "index.md" },
   { "Setup" = "setup.md" },
   { "High-level control" = "high-level.md" },
   { "Low-level control" = "low-level.md" },
+  { "Controllers" = "controllers.md" },
+  { "Sensors" = "sensors.md" },
   { "Teleop & Foxglove" = "tools.md" },
   { "Deploy on the robot" = "deploy.md" },
   { "Troubleshooting" = "troubleshooting.md" },
@@ -31,13 +34,17 @@ features = [
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
-scheme = "default"
+scheme = "latte"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to dark mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
-scheme = "slate"
+scheme = "macchiato"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to light mode"
 
