@@ -14,6 +14,7 @@ COPY utils/unitree_legged_sdk/lib/cpp ${UNITREE_SDK_DIR}/lib/cpp
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-${ROS_DISTRO}-rmw-cyclonedds-cpp \
         ros-${ROS_DISTRO}-rmw-zenoh-cpp \
+        ros-${ROS_DISTRO}-foxglove-bridge \
     && rm -rf /var/lib/apt/lists/*
 # Set workspace dir
 WORKDIR /ros2_ws
@@ -27,7 +28,6 @@ FROM base AS dev
 ARG ROS_DISTRO
 RUN apt-get update && apt-get install -y --no-install-recommends \
         sudo git gdb clangd \
-        ros-${ROS_DISTRO}-foxglove-bridge \
     && rm -rf /var/lib/apt/lists/*
 RUN echo "ubuntu ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/ubuntu \
     && chmod 0440 /etc/sudoers.d/ubuntu \

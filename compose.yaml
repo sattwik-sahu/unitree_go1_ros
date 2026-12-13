@@ -62,3 +62,10 @@ services:
     profiles:
       - zenoh
     command: ros2 run rmw_zenoh_cpp rmw_zenohd
+  
+  # Service for the Foxglove bridge to visualize the robot
+  foxglove_bridge:
+    <<: *go1-control
+    profiles:
+      - viz
+    command: ros2 launch foxglove_bridge foxglove_bridge_launch.xml
