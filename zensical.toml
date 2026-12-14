@@ -1,0 +1,60 @@
+[project]
+site_name = "Unitree Go1 ROS 2"
+site_description = "ROS 2 Jazzy driver for the Unitree Go1: high-level and low-level (ros2_control) control"
+site_url = "https://sattwik-sahu.github.io/unitree_go1_ros/"
+repo_url = "https://github.com/sattwik-sahu/unitree_go1_ros"
+repo_name = "sattwik-sahu/unitree_go1_ros"
+edit_uri = "edit/main/docs/"
+docs_dir = "docs"
+extra_css = ["stylesheets/catppuccin.css"]
+nav = [
+  { "Home" = "index.md" },
+  { "Setup" = "setup.md" },
+  { "High-level control" = "high-level.md" },
+  { "Low-level control" = "low-level.md" },
+  { "Controllers" = "controllers.md" },
+  { "Sensors" = "sensors.md" },
+  { "Teleop & Foxglove" = "tools.md" },
+  { "Deploy on the robot" = "deploy.md" },
+  { "Troubleshooting" = "troubleshooting.md" },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.code.copy",
+  "content.code.annotate",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.sections",
+  "navigation.top",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "latte"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "macchiato"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to light mode"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences = {}
+pymdownx.tabbed.alternate_style = true

@@ -1,3 +1,20 @@
+/// @file high_level_node.cpp
+/// @brief ROS 2 driver for the Unitree Go1 in HIGH-level (sport) mode.
+///
+/// The robot's own controller walks; we only send body velocities.
+///
+/// Subscribes:
+///   - `cmd_vel`      (geometry_msgs/Twist)  vx, vy, wz - clamped to max_* params.
+///                    Silence > cmd_vel_timeout -> robot stops (idle/stand).
+/// Publishes (state_publish_rate):
+///   - `odom`         (nav_msgs/Odometry)    robot's own odometry (drifts)
+///   - `imu`          (sensor_msgs/Imu)      body IMU
+///   - `joint_states` (sensor_msgs/JointState) 12 leg joints, URDF names
+///   - `battery`      (sensor_msgs/BatteryState)
+///   - TF `odom -> base_link` (if publish_tf)
+///
+/// Parameters: see config/params.high.yaml.
+
 #include <algorithm>
 #include <chrono>
 #include <string>
@@ -12,6 +29,8 @@
 #include <sensor_msgs/msg/joint_state.hpp>
 #include <tf2_ros/transform_broadcaster.h>
 #include <unitree_legged_sdk/udp.h>
+
+#include "go1_driver/udp_config.hpp"
 
 namespace ul = UNITREE_LEGGED_SDK;
 using namespace std::chrono_literals;
@@ -36,11 +55,16 @@ geometry_msgs::msg::Quaternion to_ros(const std::array<float, 4> &q) {
 }
 } // namespace
 
+/// Bridges ROS 2 topics and the Unitree high-level UDP protocol.
+///
+/// Two timers: a 500 Hz loop exchanging packets with the robot, and a slower
+/// one publishing the latest robot state to ROS.
 class HighLevelNode : public rclcpp::Node {
 public:
   HighLevelNode()
-      : Node("go1_high_level"),
-        udp_(ul::HIGHLEVEL, kLocalPort, kRobotIp, kRobotPort) {
+      : Node("go1_high_level"), udp_config_(declare_udp_config()),
+        udp_(ul::HIGHLEVEL, udp_config_.local_port, udp_config_.robot_ip.c_str(),
+             udp_config_.robot_port) {
     // Command limits / safety
     max_vx_ = declare_parameter("max_vx", 0.4);
     max_vy_ = declare_parameter("max_vy", 0.2);
@@ -80,14 +104,33 @@ public:
         create_wall_timer(std::chrono::duration<double>(1.0 / state_rate),
                           [this] { publish_state(); });
 
-    RCLCPP_INFO(get_logger(), "Go1 high-level driver -> %s:%u", kRobotIp,
-                kRobotPort);
+    RCLCPP_INFO(get_logger(), "Go1 high-level driver: UDP %u -> %s:%u",
+                udp_config_.local_port, udp_config_.robot_ip.c_str(),
+                udp_config_.robot_port);
   }
 
 private:
-  // ---------------- 500 Hz: talk to the robot ----------------
+  /// Declare robot_ip / robot_port / local_port. Runs in the member
+  /// initialiser list, because udp_ needs them at construction.
+  go1_driver::UdpConfig declare_udp_config() {
+    const auto d = go1_driver::UdpConfig::high_level_defaults();
+    go1_driver::UdpConfig c;
+    c.robot_ip = declare_parameter("robot_ip", d.robot_ip);
+    c.robot_port = static_cast<uint16_t>(
+        declare_parameter("robot_port", static_cast<int64_t>(d.robot_port)));
+    c.local_port = static_cast<uint16_t>(
+        declare_parameter("local_port", static_cast<int64_t>(d.local_port)));
+    return c;
+  }
+
+  /// 500 Hz: read the newest robot state, send the current command.
+  /// Commands: fresh cmd_vel -> walk (mode 2, trot); otherwise idle (mode 0).
   void control_step() {
-    if (udp_.Recv() > 0) {
+    // Recv()'s return value is not a reliable "got a packet" signal in the
+    // closed-source SDK; the SDK's receive counter is.
+    udp_.Recv();
+    if (udp_.udpState.RecvCount != last_recv_count_) {
+      last_recv_count_ = udp_.udpState.RecvCount;
       udp_.GetRecv(state_);
       state_stamp_ = now();
       have_state_ = true;
@@ -110,7 +153,7 @@ private:
     udp_.Send();
   }
 
-  // ---------------- 50 Hz: publish what the robot told us ----------------
+  /// state_publish_rate: publish the latest robot state (skipped if stale).
   void publish_state() {
     if (!have_state_) {
       RCLCPP_WARN_THROTTLE(
@@ -131,6 +174,7 @@ private:
     publish_battery();
   }
 
+  /// Odometry + optional odom->base TF. Pose is the robot's dead reckoning.
   void publish_odometry() {
     nav_msgs::msg::Odometry odom;
     odom.header.stamp = state_stamp_;
@@ -162,6 +206,7 @@ private:
     }
   }
 
+  /// Body IMU: orientation (fused by the robot), gyro [rad/s], accel [m/s^2].
   void publish_imu() {
     sensor_msgs::msg::Imu imu;
     imu.header.stamp = state_stamp_;
@@ -177,6 +222,7 @@ private:
     imu_pub_->publish(imu);
   }
 
+  /// Joint angles for robot_state_publisher (drives the 3D model).
   void publish_joint_states() {
     sensor_msgs::msg::JointState js;
     js.header.stamp = state_stamp_;
@@ -193,6 +239,7 @@ private:
     joint_pub_->publish(js);
   }
 
+  /// Battery from the BMS; warns below low_battery_warn_percent.
   void publish_battery() {
     using BS = sensor_msgs::msg::BatteryState;
     const auto &bms = state_.bms;
@@ -234,16 +281,14 @@ private:
     }
   }
 
+  /// Clamp to [-limit, limit] and convert to the SDK's float.
   static float clampf(double v, double limit) {
     return static_cast<float>(std::clamp(v, -limit, limit));
   }
 
-  // Fixed by Unitree for high-level mode over Ethernet
-  static constexpr uint16_t kLocalPort = 8090;
-  static constexpr const char *kRobotIp = "192.168.123.161";
-  static constexpr uint16_t kRobotPort = 8082;
-
+  go1_driver::UdpConfig udp_config_; // must be declared before udp_ (init order)
   ul::UDP udp_;
+  unsigned long long last_recv_count_ = 0;
   ul::HighCmd cmd_{};
   ul::HighState state_{};
   rclcpp::Time state_stamp_;

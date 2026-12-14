@@ -1,0 +1,10 @@
+<library path="go1_low_level_hardware">
+  <class name="go1_driver/Go1LowLevelHardware"
+         type="go1_driver::Go1LowLevelHardware"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>
+      Unitree Go1 low-level (joint) control over the Unitree legged SDK.
+      Per joint: position, velocity, effort, kp, kd commands.
+    </description>
+  </class>
+</library>

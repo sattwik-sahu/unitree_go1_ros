@@ -2,7 +2,15 @@
 
 <robot name="go1" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
+    <!-- Low-level control: use_mock_hardware:=true to test without a robot -->
+    <xacro:arg name="use_mock_hardware" default="false"/>
+    <!-- Low-level UDP link; go1_low.launch.py fills these from params.low.yaml -->
+    <xacro:arg name="robot_ip" default="192.168.123.10"/>
+    <xacro:arg name="robot_port" default="8007"/>
+    <xacro:arg name="local_port" default="8090"/>
+
     <xacro:include filename="$(find go1_description)/xacro/const.xacro"/>
+    <xacro:include filename="$(find go1_description)/xacro/ros2_control.xacro"/>
     <xacro:include filename="$(find go1_description)/xacro/materials.xacro"/>
     <xacro:include filename="$(find go1_description)/xacro/leg.xacro"/>
     <xacro:include filename="$(find go1_description)/xacro/depthCamera.xacro"/>
@@ -132,4 +140,7 @@
     <xacro:ultraSound name="face">
         <origin rpy="0 0 0" xyz="0.2747 0.0 -0.0088"/>
     </xacro:ultraSound>
+
+    <xacro:go1_ros2_control use_mock_hardware="$(arg use_mock_hardware)" robot_ip="$(arg robot_ip)"
+        robot_port="$(arg robot_port)" local_port="$(arg local_port)"/>
 </robot>
