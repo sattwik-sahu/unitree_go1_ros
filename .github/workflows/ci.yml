@@ -42,6 +42,19 @@ jobs:
       - name: Low and high level on mock hardware
         run: docker/smoke_test.sh
 
+      - name: compose profiles start (mock hardware)
+        env:
+          GO1_MOCK_HARDWARE: "true"
+        run: |
+          for profile in high low; do
+            docker compose --profile $profile up -d --no-build
+            sleep 10
+            state=$(docker compose --profile $profile ps -a --format '{{.State}}' go1_$profile)
+            docker compose --profile $profile logs --tail 20
+            docker compose --profile $profile down
+            [ "$state" = running ] || { echo "go1_$profile is $state"; exit 1; }
+          done
+
   sim:
     name: Simulator unit tests
     runs-on: ubuntu-latest
