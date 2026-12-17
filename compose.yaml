@@ -40,6 +40,7 @@ services:
       ros2 launch go1_bringup go1_high.launch.py
       params_file:=/ros2_ws/config/params.yaml
       namespace:=${GO1_NAMESPACE:-go1}
+      use_mock_hardware:=${GO1_MOCK_HARDWARE:-false}
 
   go1_low:
     <<: *go1-control
@@ -57,6 +58,7 @@ services:
       ros2 launch go1_bringup go1_low.launch.py
       params_file:=/ros2_ws/config/params.yaml
       namespace:=${GO1_NAMESPACE:-go1}
+      use_mock_hardware:=${GO1_MOCK_HARDWARE:-false}
 
   # Low level + an Isaac Lab / Isaac Sim policy (Isaac ROS Deploy, ROS 2 Lyrical, GPU).
   #   LEAPP_POLICY_PATH=./config/policies/<export> docker compose --profile policy up
@@ -101,6 +103,7 @@ services:
       autostart:=${GO1_POLICY_AUTOSTART:-true}
       stand_hold:=${GO1_STAND_HOLD:-5}
       namespace:=${GO1_NAMESPACE:-go1}
+      use_mock_hardware:=${GO1_MOCK_HARDWARE:-false}
 
   # rmw_zenoh needs one router per machine. Skip it if one already runs.
   zenoh_router:

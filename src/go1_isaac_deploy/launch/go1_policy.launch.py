@@ -1,4 +1,4 @@
-"""Go1 low-level control + an Isaac Lab / Isaac Sim policy via Isaac ROS Deploy.
+r"""Go1 low-level control + an Isaac Lab / Isaac Sim policy via Isaac ROS Deploy.
 
 Starts everything ``go1_low.launch.py`` starts, plus (all loaded INACTIVE):
 
@@ -37,109 +37,33 @@ Example::
         policy:=/ros2_ws/policy autostart:=true
 """
 
-import copy
-import os
-import tempfile
-
-import yaml
+from go1_isaac_deploy.params import find_bundle, load_yaml, merge_params, set_param, write_params
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
-RUNTIMES = ('ros2_control', 'nodes')
-#: Controllers each runtime loads, in load order (the chain's tail first)
-SHARED_CONTROLLERS = ['safety_controller', 'freeze_controller', 'joint_command_broadcaster']
+#: The controller that feeds the policy into safety_controller, per runtime
 DRIVER = {'ros2_control': 'inference_controller', 'nodes': 'policy_command_controller'}
-
-
-def node_key(data, node_name):
-    """Return the key of ``node_name`` in a ROS 2 params dict (any namespace pattern)."""
-    for key in data:
-        if key.rsplit('/', 1)[-1] == node_name:
-            return key
-    return None
-
-
-def merge(base, overlay):
-    """Merge ROS 2 params dicts; overlay wins. Node keys match by node name."""
-    out = copy.deepcopy(base)
-    for key, value in overlay.items():
-        target = node_key(out, key.rsplit('/', 1)[-1]) or key
-        out[target] = deep_merge(out.get(target, {}), value)
-    return out
-
-
-def deep_merge(a, b):
-    """Recursively merge dict ``b`` into a copy of ``a``."""
-    if not (isinstance(a, dict) and isinstance(b, dict)):
-        return copy.deepcopy(b)
-    out = copy.deepcopy(a)
-    for key, value in b.items():
-        out[key] = deep_merge(out[key], value) if key in out else copy.deepcopy(value)
-    return out
-
-
-def find_bundle(path):
-    """Return the LEAPP bundle YAML for an export folder (or a YAML path itself).
-
-    A LEAPP export holds one ``<task>.yaml`` with top-level ``models`` and
-    ``pipeline`` next to its ``.onnx`` files.
-    """
-    path = os.path.abspath(os.path.expanduser(path))
-    if os.path.isfile(path):
-        return path
-    if not os.path.isdir(path):
-        raise RuntimeError(f"policy not found: '{path}' "
-                           '(compose: set LEAPP_POLICY_PATH to the LEAPP export folder)')
-    bundles = []
-    for name in sorted(os.listdir(path)):
-        if not name.endswith(('.yaml', '.yml')):
-            continue
-        try:
-            data = load_yaml(os.path.join(path, name))
-        except yaml.YAMLError:
-            continue
-        if isinstance(data, dict) and 'models' in data and 'pipeline' in data:
-            bundles.append(os.path.join(path, name))
-    if len(bundles) != 1:
-        found = ', '.join(os.path.basename(b) for b in bundles) or 'none'
-        raise RuntimeError(f"expected exactly one LEAPP bundle YAML in '{path}', found: "
-                           f'{found}. Point LEAPP_POLICY_PATH / policy:= at one export '
-                           'folder (or at the YAML itself).')
-    return bundles[0]
-
-
-def load_yaml(path):
-    """Load a YAML file into a dict."""
-    with open(path) as f:
-        return yaml.safe_load(f) or {}
+SHARED_CONTROLLERS = ['safety_controller', 'freeze_controller', 'joint_command_broadcaster']
 
 
 def setup(context):
-    """Merge the params files, then start low-level control, controllers and graph."""
+    """Merge the params files, then start low-level control, controllers and policy."""
     cfg = {name: LaunchConfiguration(name).perform(context) for name in (
         'params_file', 'policy_params_file', 'policy', 'runtime', 'namespace',
         'use_mock_hardware', 'source_to_topic', 'controller_spawner_timeout',
         'autostart', 'stand_hold')}
     runtime = cfg['runtime']
-    if runtime not in RUNTIMES:
-        raise RuntimeError(f"runtime must be one of {RUNTIMES}, got '{runtime}'")
     policy = find_bundle(cfg['policy'])
     print(f'[go1_policy] policy bundle: {policy} (runtime: {runtime})')
 
-    params = merge(load_yaml(cfg['params_file']), load_yaml(cfg['policy_params_file']))
+    params = merge_params(load_yaml(cfg['params_file']), load_yaml(cfg['policy_params_file']))
     if runtime == 'ros2_control':
-        key = node_key(params, 'inference_controller') or '/**/inference_controller'
-        params.setdefault(key, {}).setdefault('ros__parameters', {})['config_path'] = policy
-
-    # One file for the controller manager and every spawner. Kept after launch
-    # exits on purpose: the spawners read it while starting.
-    merged = tempfile.NamedTemporaryFile(
-        'w', prefix='go1_policy_params_', suffix='.yaml', delete=False)
-    yaml.safe_dump(params, merged, sort_keys=False)
-    merged.close()
+        set_param(params, 'inference_controller', 'config_path', policy)
+    # One file for the controller manager and every spawner
+    params_file = write_params(params)
 
     namespace = cfg['namespace']
     actions = [
@@ -147,7 +71,7 @@ def setup(context):
             PathJoinSubstitution(
                 [FindPackageShare('go1_bringup'), 'launch', 'go1_low.launch.py']),
             launch_arguments={
-                'params_file': merged.name,
+                'params_file': params_file,
                 'namespace': namespace,
                 'use_mock_hardware': cfg['use_mock_hardware'],
             }.items(),
@@ -161,7 +85,7 @@ def setup(context):
             arguments=[
                 *SHARED_CONTROLLERS, DRIVER[runtime],
                 '--controller-manager', 'controller_manager',
-                '--param-file', merged.name,
+                '--param-file', params_file,
                 '--inactive',
                 '--controller-manager-timeout', cfg['controller_spawner_timeout'],
                 '--service-call-timeout', cfg['controller_spawner_timeout'],
@@ -177,8 +101,7 @@ def setup(context):
             name='go1_policy_autostart',
             namespace=namespace,
             arguments=['auto', '--namespace', namespace.strip('/'),
-                       '--hold', cfg['stand_hold'],
-                       '--wait-timeout', '600'],
+                       '--hold', cfg['stand_hold']],
             output='screen',
             emulate_tty=True,
         ))
@@ -219,7 +142,7 @@ def generate_launch_description():
                               description='LEAPP export folder of the policy, or its '
                                           'bundle YAML'),
         DeclareLaunchArgument('runtime', default_value='ros2_control',
-                              choices=list(RUNTIMES),
+                              choices=list(DRIVER),
                               description='ros2_control: policy runs in the control loop; '
                                           'nodes: policy runs in ROS 2 nodes'),
         DeclareLaunchArgument('namespace', default_value='go1',

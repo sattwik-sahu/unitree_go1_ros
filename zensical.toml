@@ -15,6 +15,7 @@ nav = [
   { "Controllers" = "controllers.md" },
   { "Sensors" = "sensors.md" },
   { "Isaac ROS Deploy" = "isaac-deploy.md" },
+  { "Policy parameters" = "policy-params.md" },
   { "Teleop & Foxglove" = "tools.md" },
   { "Deploy on the robot" = "deploy.md" },
   { "Troubleshooting" = "troubleshooting.md" },

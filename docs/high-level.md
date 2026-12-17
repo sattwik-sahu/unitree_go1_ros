@@ -2,6 +2,12 @@
 
 Send body velocities; Unitree's onboard controller walks and balances.
 
+![driving the mock high-level driver with cmd_vel](assets/demos/high_level.gif)
+
+*Mock driver (`use_mock_hardware:=true`) shown in RViz: `cmd_vel` moves the
+odometry, and the robot stops when `cmd_vel` goes quiet. The mock integrates the command; the real
+robot walks.*
+
 ## Run
 
 === "Docker (robot)"
@@ -16,6 +22,16 @@ Send body velocities; Unitree's onboard controller walks and balances.
     ros2 launch go1_bringup go1_high.launch.py \
       params_file:=/ros2_ws/config/params.high.yaml
     ```
+
+=== "No robot (mock)"
+
+    ```bash
+    ros2 launch go1_bringup go1_high.launch.py \
+      params_file:=/ros2_ws/config/params.high.yaml use_mock_hardware:=true
+    ```
+
+    A stand-in driver with the same topics and parameters: it integrates `cmd_vel` into `odom`
+    and TF, and the legs stay in the standing pose.
 
 Drive it:
 

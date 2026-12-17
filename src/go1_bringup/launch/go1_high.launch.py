@@ -11,6 +11,7 @@ Robot IP/ports, speed limits and frames come from ``params_file``
 Launch arguments:
     params_file:  High-level parameters YAML (required).
     namespace:    Namespace for nodes and topics (default ``go1``).
+    use_mock_hardware: ``true`` = no robot: a stand-in driver integrates ``cmd_vel``.
 
 Example::
 
@@ -20,6 +21,7 @@ Example::
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
@@ -38,6 +40,7 @@ def generate_launch_description():
         launch_arguments={"namespace": namespace}.items(),
     )
 
+    use_mock_hardware = LaunchConfiguration("use_mock_hardware")
     driver = Node(
         package="go1_driver",
         executable="high_level_node",
@@ -45,6 +48,16 @@ def generate_launch_description():
         namespace=namespace,
         parameters=[params_file],
         output="screen",
+        condition=UnlessCondition(use_mock_hardware),
+    )
+    mock_driver = Node(
+        package="go1_bringup",
+        executable="mock_high_level",
+        name="go1_high_level",
+        namespace=namespace,
+        parameters=[params_file],
+        output="screen",
+        condition=IfCondition(use_mock_hardware),
     )
 
     return LaunchDescription(
@@ -59,7 +72,13 @@ def generate_launch_description():
                 "params_file",
                 description="Full path to the Go1 high-level parameters YAML",
             ),
+            DeclareLaunchArgument(
+                "use_mock_hardware",
+                default_value="false",
+                description="Run without a robot: a stand-in driver integrates cmd_vel",
+            ),
             robot_model,
             driver,
+            mock_driver,
         ]
     )

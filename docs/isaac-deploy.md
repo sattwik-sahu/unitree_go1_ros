@@ -49,7 +49,8 @@ Isaac ROS, CUDA, TensorRT and Triton from NVIDIA's apt repos.
   build with `ISAAC_ROS_SUITE=noble-jetpack`). The Go1's own Jetson Nanos can't run it.
   Connect the computer to the Go1 by **Ethernet**, as for [low-level control](low-level.md).
 - **Docker** with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
-- **About 20 GB of disk** for the image.
+- **About 30 GB of free disk** for the image (~14 GB download, ~28 GB installed). The build
+  takes a while: CUDA, TensorRT, Triton and a CUDA build of PyTorch.
 
 ```bash
 docker compose --profile policy build
@@ -128,6 +129,8 @@ because Isaac ROS Deploy reorders by name.
 | PD gains (if the policy outputs none) | `safety_controller.kp` / `kd`, `policy_command_controller.kp` / `kd` | your training actuators' stiffness / damping (default 25 / 0.5) |
 | Safety trip | `safety_controller.out_of_domain_detection` | mean / max joint speed in rad/s (default 10 / 25) |
 
+Every parameter, what it does and which ones to change for a new policy: [Policy parameters](policy-params.md).
+
 ## 3. Deploy
 
 **Before you start:** robot **lying down**, legs folded. Power it on and put it in low-level mode with the
@@ -202,26 +205,27 @@ Partial blend helps on the first harness runs: the policy's targets are mixed wi
 
 ### Without a robot
 
-Add `use_mock_hardware:=true` to the launch file to check that the bundle loads and the wiring works.
-The mock echoes commands, so it doesn't test walking.
+Set `GO1_MOCK_HARDWARE=true` to run the whole sequence on simulated hardware. It checks that the
+bundle loads, the TensorRT engine builds and the hand-over works. The mock hardware echoes commands
+and has no physics, so it does not test walking.
 
 ```bash
-ros2 launch go1_isaac_deploy go1_policy.launch.py \
-  params_file:=/ros2_ws/config/params.low.yaml \
-  policy_params_file:=/ros2_ws/config/params.policy.yaml \
-  policy:=/ros2_ws/config/policies/bare_2950 use_mock_hardware:=true autostart:=true
+GO1_MOCK_HARDWARE=true LEAPP_POLICY_PATH=./config/policies/payload_3800 \
+  docker compose --profile policy up
 ```
 
 ## If something goes wrong
 
 | You see | Meaning | Do |
 |---|---|---|
-| `No joint_states received` | robot off, not wired, or not in low-level mode | nothing moved; fix and restart |
+| `No joint_states` | robot off, not wired, or not in low-level mode | nothing moved; fix and restart |
 | `Timed out ... waiting for: inference_controller` | the bundle failed to load | read the controller manager errors above it (wrong path, bad YAML, GPU) |
 | `expected exactly one LEAPP bundle YAML` | `LEAPP_POLICY_PATH` points at a folder of exports | point it at **one** export folder |
 | `Stand-up FAILED` | stand_controller couldn't move | the robot is released to damping |
 | `SAFETY TRIPPED` | joint speeds left the allowed range; `freeze_controller` holds the joints | `policy stop`, then `stand down`; retest **in the harness** |
 | `legs are in DAMPING` | no controller commands the joints | the robot sags; `stand up` if needed |
+| build: `Failed to fetch` / `Some index files failed to download` | a package index did not download (slow or flaky mirror) | build again: finished steps are cached |
+| build: `no space left on device` | the image needs ~30 GB free while building | free disk where Docker keeps its data (`docker info`, *Docker Root Dir*) |
 
 !!! note "`safety_controller` is not a safety system"
     NVIDIA describes it as a convenience, not a functional-safety component.

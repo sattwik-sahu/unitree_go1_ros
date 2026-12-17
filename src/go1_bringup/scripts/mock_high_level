@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+"""High-level driver stand-in for running without a robot. See go1_bringup.mock_high_level."""
+
+from go1_bringup.mock_high_level import main
+
+if __name__ == '__main__':
+    main()

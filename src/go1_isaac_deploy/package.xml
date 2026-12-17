@@ -8,6 +8,7 @@
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
 
   <exec_depend>go1_bringup</exec_depend>
   <exec_depend>launch</exec_depend>
@@ -21,12 +22,14 @@
   <exec_depend>isaac_ros_deploy_interfaces</exec_depend>
   <exec_depend>isaac_ros_triton</exec_depend>
 
-  <!-- policy script -->
-  <exec_depend>controller_manager_msgs</exec_depend>
+  <!-- go1_isaac_deploy Python package -->
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>rcl_interfaces</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
+
+  <test_depend>ament_cmake_flake8</test_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

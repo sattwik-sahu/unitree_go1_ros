@@ -1,6 +1,7 @@
 # Isaac ROS Deploy: run an Isaac Lab / Isaac Sim policy (LEAPP bundle) on the Go1.
 # Layered ON TOP of params.low.yaml by go1_isaac_deploy/go1_policy.launch.py
 # (same keys win here). "/**/" = any namespace (default "go1").
+# Every parameter, and what to change for a new policy: docs/policy-params.md
 #
 # Chain (both runtimes):
 #

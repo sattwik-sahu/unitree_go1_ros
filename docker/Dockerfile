@@ -65,12 +65,14 @@ RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> /root/.bashrc \
     && echo "[ -f /ros2_ws/install/setup.bash ] && source /ros2_ws/install/setup.bash" >> /root/.bashrc
 
 # ================= Isaac ROS Deploy (policies from Isaac Lab / Isaac Sim) =================
-# Isaac ROS 5.1 is built for ROS 2 Lyrical on Ubuntu 24.04. Lyrical for Noble,
-# the Isaac ROS packages, CUDA, TensorRT and Triton all come from NVIDIA's apt
-# repos (https://nvidia-isaac-ros.github.io/getting_started/index.html).
-#   docker compose --profile policy build
-# x86_64 needs an Ampere-or-newer GPU and driver >= 595 on the host, plus the
-# NVIDIA Container Toolkit. Jetson Thor: build with ISAAC_ROS_SUITE=noble-jetpack.
+# Isaac ROS 5.1 is built for ROS 2 Lyrical on Ubuntu 24.04 with CUDA 13.2. This
+# follows NVIDIA's own image (Dockerfile.isaac_ros in the isaac-ros-cli package):
+# Lyrical for Noble, Isaac ROS, CUDA, TensorRT and Triton all come from apt.
+# Not FROM ros:lyrical-ros-base: every ros:lyrical* image is Ubuntu 26.04
+# (resolute), and Isaac ROS 5.1 exists only for 24.04 (noble).
+#   docker compose --profile policy build      (~14 GB download, ~28 GB image)
+# x86_64 needs an Ampere-or-newer GPU, driver >= 595 and the NVIDIA Container
+# Toolkit on the host. Jetson Thor: build with ISAAC_ROS_SUITE=noble-jetpack.
 FROM ubuntu:24.04 AS isaac-base
 ARG ISAAC_ROS_RELEASE=release-5.1
 ARG ISAAC_ROS_SUITE=noble
@@ -84,28 +86,48 @@ ENV ROS_DISTRO=lyrical \
     NVIDIA_VISIBLE_DEVICES=all \
     NVIDIA_DRIVER_CAPABILITIES=compute,utility
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates curl gnupg \
-    # Isaac ROS repo + Isaac ROS buildfarm (ROS 2 Lyrical built for Noble)
-    && k=/usr/share/keyrings/nvidia-isaac-ros.gpg \
-    && curl -fsSL https://isaac.download.nvidia.com/isaac-ros/repos.key | gpg --dearmor -o $k \
-    && echo "deb [signed-by=$k] https://isaac.download.nvidia.com/isaac-ros/${ISAAC_ROS_RELEASE} ${ISAAC_ROS_SUITE} main" \
+# Retry downloads and fail on any index that does not download (otherwise a
+# dropped index only shows up later as "Unable to locate package"); no docs.
+COPY <<EOF /etc/apt/apt.conf.d/80-go1
+Acquire::Retries "5";
+APT::Update::Error-Mode "any";
+APT::Install-Recommends "false";
+EOF
+COPY <<EOF /etc/dpkg/dpkg.cfg.d/80-go1-nodoc
+path-exclude=/usr/share/doc/*
+path-exclude=/usr/share/man/*
+path-exclude=/usr/share/info/*
+EOF
+# Apt sources: Isaac ROS, its buildfarm (ROS 2 Lyrical for Noble), CUDA, ROS tools
+RUN apt-get update && apt-get install -y ca-certificates curl gnupg python3 python3-venv \
+    && key=/usr/share/keyrings/nvidia-isaac-ros.gpg \
+    && curl -fsSL https://isaac.download.nvidia.com/isaac-ros/repos.key | gpg --dearmor -o "$key" \
+    && echo "deb [signed-by=$key] https://isaac.download.nvidia.com/isaac-ros/${ISAAC_ROS_RELEASE} ${ISAAC_ROS_SUITE} main" \
         > /etc/apt/sources.list.d/nvidia-isaac-ros.list \
-    && echo "deb [arch=$(dpkg --print-architecture) signed-by=$k] https://isaac.download.nvidia.com/isaac-ros/ubuntu/main noble main" \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=$key] https://isaac.download.nvidia.com/isaac-ros/ubuntu/main noble main" \
         > /etc/apt/sources.list.d/nvidia-isaac-ros-buildfarm.list \
-    # CUDA / TensorRT
     && cuda_arch=$([ "$(dpkg --print-architecture)" = amd64 ] && echo x86_64 || echo sbsa) \
     && curl -fsSL -o /tmp/cuda-keyring.deb \
-        https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/${cuda_arch}/cuda-keyring_1.1-1_all.deb \
-    && dpkg -i /tmp/cuda-keyring.deb \
-    # ROS 2 tools (colcon, rosdep)
+        "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/${cuda_arch}/cuda-keyring_1.1-1_all.deb" \
     && curl -fsSL -o /tmp/ros2-apt-source.deb \
         "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${ROS_APT_SOURCE_VERSION}/ros2-apt-source_${ROS_APT_SOURCE_VERSION}.noble_all.deb" \
-    && dpkg -i /tmp/ros2-apt-source.deb \
-    && rm /tmp/*.deb \
-    && apt-get update && apt-get install -y --no-install-recommends \
+    && dpkg -i /tmp/cuda-keyring.deb /tmp/ros2-apt-source.deb \
+    && rm -rf /tmp/*.deb /var/lib/apt/lists/*
+# isaac-ros-cli first: it pins CUDA 13.2 / TensorRT 10 in apt, and its
+# pip-shim packages (torch, onnx) refuse to install until the environment is set.
+RUN apt-get update && apt-get install -y isaac-ros-cli \
+    && echo "ISAAC_ROS_ENVIRONMENT=docker-activated" > /etc/isaac-ros-cli/environment.conf \
+    && rm -rf /var/lib/apt/lists/*
+# The Isaac ROS stack, in three steps only to keep the build's disk peak down
+# (each step's downloads are deleted before the next): TensorRT, Triton + torch,
+# then ROS 2 and Isaac ROS Deploy.
+RUN apt-get update && apt-get install -y tensorrt && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y triton-server python3-torch-pip-shim \
+    && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y \
         build-essential \
-        python3-colcon-common-extensions python3-rosdep \
+        python3-colcon-common-extensions \
+        python3-rosdep \
         ros-lyrical-ros-base \
         ros-lyrical-rmw-cyclonedds-cpp \
         ros-lyrical-rmw-zenoh-cpp \
@@ -115,12 +137,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-lyrical-isaac-ros-deploy-converters \
         ros-lyrical-isaac-ros-triton \
     && rm -rf /var/lib/apt/lists/*
-# rosdep: resolve ROS keys to NVIDIA's ros-lyrical-* packages on Noble
+# rosdep: NVIDIA's rules (shipped with isaac-ros-cli) map ROS keys to their packages
 RUN rosdep init \
-    && curl -fsSL -o /etc/ros/rosdep/sources.list.d/nvidia-isaac.yaml \
-        https://raw.githubusercontent.com/NVIDIA-ISAAC-ROS/isaac-ros-cli/${ISAAC_ROS_RELEASE}/docker/rosdep/extra_rosdeps.yaml \
-    && sed -i "1i yaml file:///etc/ros/rosdep/sources.list.d/nvidia-isaac.yaml" \
-        /etc/ros/rosdep/sources.list.d/20-default.list
+    && echo "yaml file:///etc/isaac-ros-cli/docker/rosdep/extra_rosdeps.yaml" \
+        > /etc/ros/rosdep/sources.list.d/00-nvidia-isaac.list
 COPY utils/unitree_legged_sdk/include ${UNITREE_SDK_DIR}/include
 COPY utils/unitree_legged_sdk/lib/cpp ${UNITREE_SDK_DIR}/lib/cpp
 WORKDIR /ros2_ws

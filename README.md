@@ -26,12 +26,15 @@ ros2 run go1_tools keyboard_teleop   # high-level: drive
 ros2 run go1_bringup stand up        # low-level: stand / down / damp
 ```
 
-No robot? Simulate low-level:
+No robot? Add `GO1_MOCK_HARDWARE=true` to any profile:
 
 ```bash
-ros2 launch go1_bringup go1_low.launch.py \
-  params_file:=/ros2_ws/config/params.low.yaml use_mock_hardware:=true
+GO1_MOCK_HARDWARE=true docker compose --profile low up
 ```
+
+| High level (`cmd_vel`) | Low level (`stand up` / `stand down`) |
+|---|---|
+| ![high level](docs/assets/demos/high_level.gif) | ![low level](docs/assets/demos/low_level.gif) |
 
 > [!WARNING]
 > Low-level control means **you** keep the robot upright. Hang it up for first runs and keep the remote in hand.
@@ -102,7 +105,7 @@ LEAPP_POLICY_PATH=./config/policies/<leapp_export> docker compose --profile poli
 | What | Where |
 |---|---|
 | Robot IP, ports, limits | `config/params.high.yaml`, `config/params.low.yaml` |
-| Isaac policy controllers (rate, gains, safety) | `config/params.policy.yaml` |
+| Isaac policy controllers (rate, gains, safety) | `config/params.policy.yaml` ([guide](docs/policy-params.md)) |
 | Domain ID, middleware (Fast DDS / Cyclone / Zenoh) | `.env` (see `.env.example`) |
 
 ## Packages

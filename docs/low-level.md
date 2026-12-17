@@ -2,6 +2,10 @@
 
 Joint-level control with **ros2_control** at 500 Hz. You command every motor; nothing keeps the robot upright for you.
 
+![stand up and down on mock hardware](assets/demos/low_level.gif)
+
+*Mock hardware (`use_mock_hardware:=true`) shown in RViz: `stand up`, then `stand down`.*
+
 !!! danger "Read this first"
     - **Hang the robot up** (or let it lie down) for your first runs.
     - Keep the **remote in hand**. Unitree's power limit (`PowerProtect`) is on at level 1 (10 %).
