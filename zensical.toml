@@ -9,15 +9,22 @@ docs_dir = "docs"
 extra_css = ["stylesheets/catppuccin.css"]
 nav = [
   { "Home" = "index.md" },
-  { "Setup" = "setup.md" },
-  { "High-level control" = "high-level.md" },
-  { "Low-level control" = "low-level.md" },
-  { "Controllers" = "controllers.md" },
-  { "Sensors" = "sensors.md" },
-  { "Isaac ROS Deploy" = "isaac-deploy.md" },
-  { "Policy parameters" = "policy-params.md" },
-  { "Teleop & Foxglove" = "tools.md" },
-  { "Deploy on the robot" = "deploy.md" },
+  { "Get started" = [
+    { "Setup" = "setup.md" },
+    { "Run on the robot" = "deploy.md" },
+    { "Test in simulation" = "simulation.md" },
+  ] },
+  { "Control" = [
+    { "High-level" = "high-level.md" },
+    { "Low-level" = "low-level.md" },
+    { "Controllers" = "controllers.md" },
+    { "Sensors" = "sensors.md" },
+    { "Teleop & Foxglove" = "tools.md" },
+  ] },
+  { "Policies" = [
+    { "Isaac ROS Deploy" = "isaac-deploy.md" },
+    { "Policy parameters" = "policy-params.md" },
+  ] },
   { "Troubleshooting" = "troubleshooting.md" },
 ]
 

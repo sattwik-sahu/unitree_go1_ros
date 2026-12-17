@@ -141,17 +141,17 @@ RUN apt-get update && apt-get install -y ca-certificates curl gnupg python3 pyth
 RUN apt-get update && apt-get install -y isaac-ros-cli \
     && echo "ISAAC_ROS_ENVIRONMENT=docker-activated" > /etc/isaac-ros-cli/environment.conf \
     && rm -rf /var/lib/apt/lists/*
-# The Isaac ROS stack, in three steps only to keep the build's disk peak down
-# (each step's downloads are deleted before the next): TensorRT, Triton + torch,
-# then ROS 2 and Isaac ROS Deploy.
-RUN apt-get update && apt-get install -y tensorrt && rm -rf /var/lib/apt/lists/*
-RUN apt-get update && apt-get install -y triton-server python3-torch-pip-shim \
-    && rm -rf /var/lib/apt/lists/*
+# The Isaac ROS stack (TensorRT, Triton, torch, ROS 2, Isaac ROS Deploy) plus
+# rmw_fastrtps, which Lyrical's ros-base leaves out.
 RUN apt-get update && apt-get install -y \
+        tensorrt \
+        triton-server \
+        python3-torch-pip-shim \
         build-essential \
         python3-colcon-common-extensions \
         python3-rosdep \
         ros-lyrical-ros-base \
+        ros-lyrical-rmw-fastrtps-cpp \
         ros-lyrical-rmw-cyclonedds-cpp \
         ros-lyrical-rmw-zenoh-cpp \
         ros-lyrical-foxglove-bridge \
@@ -171,8 +171,7 @@ COPY --chmod=755 docker/entrypoint.sh /entrypoint.sh
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["bash"]
 
-FROM isaac-base AS isaac
-RUN apt-get update && apt-get install -y ros-lyrical-rmw-fastrtps-cpp && rm -rf /var/lib/apt/lists/*
+FROM isaac-base AS isaac-build
 COPY --from=pkg-manifests /tmp/src ./src
 RUN apt-get update && rosdep update --rosdistro lyrical \
     && rosdep install --from-paths src --ignore-src -y --rosdistro lyrical \
@@ -183,6 +182,29 @@ RUN . /opt/ros/lyrical/setup.sh \
     && rm -rf build log
 RUN echo "source /opt/ros/lyrical/setup.bash" >> /root/.bashrc \
     && echo "[ -f /ros2_ws/install/setup.bash ] && source /ros2_ws/install/setup.bash" >> /root/.bashrc
+# Isaac ROS pulls in the whole CUDA toolkit and TensorRT SDK. A deployed policy
+# needs only their runtime libraries: drop static libraries, the Windows engine
+# builders, profilers and Java (~12 GB). --force-depends: the meta packages that
+# require them stay installed, so apt-get install needs --fix-broken from here on.
+RUN dpkg --purge --force-depends \
+        $(dpkg-query -W -f='${Package}\n' | grep -E \
+          '^(libnvinfer-(lean-|dispatch-|plugin-|vc-plugin-)?dev|libnvonnxparsers-dev|python3-libnvinfer-dev|libnvinfer-win-builder-resource10|(cuda-)?nsight.*|cuda-visual-tools-.*|lib(cublas|cufft|curand|cusolver|cusparse|npp|nvjpeg|nvjitlink)-dev-.*|libnvshmem3-dev-.*|cuda-(cupti|libraries|sandbox)-dev-.*|.*jre.*|java-common|ca-certificates-java)$') \
+    && find / -xdev -name '*_static*.a' -path '*cuda*' -delete \
+    && find /usr/lib/x86_64-linux-gnu /usr/lib/aarch64-linux-gnu -maxdepth 1 -name 'libnv*_static.a' -delete 2>/dev/null; \
+    rm -rf /var/cache/* /tmp/* /root/.cache
+
+# One flat layer: what the purge removed is gone from the image too.
+FROM scratch AS isaac
+COPY --from=isaac-build / /
+ENV ROS_DISTRO=lyrical \
+    UNITREE_SDK_DIR=/opt/unitree_legged_sdk \
+    LANG=C.UTF-8 \
+    PATH=/usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/src/tensorrt/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    NVIDIA_VISIBLE_DEVICES=all \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility
+WORKDIR /ros2_ws
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["bash"]
 
 # ================= Simulated Go1 (Isaac Sim) =================
 # A Go1 in Isaac Sim that answers on the robot's UDP ports, so the stages

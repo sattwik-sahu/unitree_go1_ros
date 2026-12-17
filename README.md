@@ -100,11 +100,32 @@ LEAPP_POLICY_PATH=./config/policies/<leapp_export> docker compose --profile poli
 
 `config/policies/` is git-ignored. See the [Isaac ROS Deploy guide](https://sattwik-sahu.github.io/unitree_go1_ros/isaac-deploy/).
 
+## Test in simulation first
+
+A simulated Go1 in **Isaac Sim** answers on the robot's UDP ports, so high-level, low-level and
+policies run on it **unchanged**. Only the robot IP changes:
+
+```bash
+GO1_ROBOT_IP=127.0.0.1 LEAPP_POLICY_PATH=./config/policies/<leapp_export> \
+  docker compose --profile sim --profile policy up     # or --profile low / high
+```
+
+Happy with it? Drop `GO1_ROBOT_IP` and `--profile sim`: the same command runs the real robot.
+See [Test in simulation](https://sattwik-sahu.github.io/unitree_go1_ros/simulation/).
+
+## Images
+
+| Image | Profiles | Size | Start (to ready) |
+|---|---|---|---|
+| `go1_control:deploy` | `high`, `low` | 1.05 GB | ~2 s |
+| `go1_control:isaac` | `policy` | 19.7 GB | ~20 s to policy active (+ engine build on first run) |
+| `go1_sim:latest` | `sim` | 21 GB | ~25 s (first start ~145 s) |
+
 ## Configuration
 
 | What | Where |
 |---|---|
-| Robot IP, ports, limits | `config/params.high.yaml`, `config/params.low.yaml` |
+| Robot IP, ports, limits | `config/params.high.yaml`, `config/params.low.yaml` (IP also `GO1_ROBOT_IP`) |
 | Isaac policy controllers (rate, gains, safety) | `config/params.policy.yaml` ([guide](docs/policy-params.md)) |
 | Domain ID, middleware (Fast DDS / Cyclone / Zenoh) | `.env` (see `.env.example`) |
 
@@ -117,6 +138,7 @@ LEAPP_POLICY_PATH=./config/policies/<leapp_export> docker compose --profile poli
 | `go1_bringup` | launch files, `stand` command |
 | `go1_isaac_deploy` | Isaac Lab / Isaac Sim policies via Isaac ROS Deploy |
 | `go1_tools` | keyboard teleop, Foxglove bridge + layout (dev only) |
+| `sim/` (not a ROS package) | simulated Go1 for Isaac Sim, see [Test in simulation](docs/simulation.md) |
 
 ## Acknowledgements
 

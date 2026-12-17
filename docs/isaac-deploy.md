@@ -49,7 +49,7 @@ Isaac ROS, CUDA, TensorRT and Triton from NVIDIA's apt repos.
   build with `ISAAC_ROS_SUITE=noble-jetpack`). The Go1's own Jetson Nanos can't run it.
   Connect the computer to the Go1 by **Ethernet**, as for [low-level control](low-level.md).
 - **Docker** with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
-- **About 30 GB of free disk** for the image (~14 GB download, ~28 GB installed). The build
+- **About 35 GB of free disk** to build the image (~14 GB download; 19.7 GB when done). The build
   takes a while: CUDA, TensorRT, Triton and a CUDA build of PyTorch.
 
 ```bash
