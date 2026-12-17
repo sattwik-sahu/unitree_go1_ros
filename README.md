@@ -26,12 +26,15 @@ ros2 run go1_tools keyboard_teleop   # high-level: drive
 ros2 run go1_bringup stand up        # low-level: stand / down / damp
 ```
 
-No robot? Simulate low-level:
+No robot? Add `GO1_MOCK_HARDWARE=true` to any profile:
 
 ```bash
-ros2 launch go1_bringup go1_low.launch.py \
-  params_file:=/ros2_ws/config/params.low.yaml use_mock_hardware:=true
+GO1_MOCK_HARDWARE=true docker compose --profile low up
 ```
+
+| High level (`cmd_vel`) | Low level (`stand up` / `stand down`) |
+|---|---|
+| ![high level](docs/assets/demos/high_level.gif) | ![low level](docs/assets/demos/low_level.gif) |
 
 > [!WARNING]
 > Low-level control means **you** keep the robot upright. Hang it up for first runs and keep the remote in hand.
@@ -85,11 +88,45 @@ ros2 topic pub --once /go1/position_controller/commands std_msgs/msg/Float64Mult
 
 See [Controllers](https://sattwik-sahu.github.io/unitree_go1_ros/controllers/) for velocity/torque control and custom gains, and [Sensors](https://sattwik-sahu.github.io/unitree_go1_ros/sensors/) for what IMU, foot sensors etc. report.
 
+## Isaac Lab / Isaac Sim policies
+
+Deploy a policy exported with [LEAPP](https://nvidia-isaac.github.io/leapp/) through [Isaac ROS Deploy](https://nvidia-isaac-ros.github.io/repositories_and_packages/isaac_ros_deploy/index.html), either as a ros2_control controller (default) or as ROS 2 nodes (`GO1_POLICY_RUNTIME=nodes`). It needs an NVIDIA GPU (Ampere+) and runs on ROS 2 Lyrical in its own image.
+
+```bash
+# robot lying damped, in low-level mode (L1+L2+START). FIRST RUNS: robot in a harness!
+LEAPP_POLICY_PATH=./config/policies/<leapp_export> docker compose --profile policy up
+# -> stands up, waits 5 s, policy takes over: drive with /go1/cmd_vel
+```
+
+`config/policies/` is git-ignored. See the [Isaac ROS Deploy guide](https://sattwik-sahu.github.io/unitree_go1_ros/isaac-deploy/).
+
+## Test in simulation first
+
+A simulated Go1 in **Isaac Sim** answers on the robot's UDP ports, so high-level, low-level and
+policies run on it **unchanged**. Only the robot IP changes:
+
+```bash
+GO1_ROBOT_IP=127.0.0.1 LEAPP_POLICY_PATH=./config/policies/<leapp_export> \
+  docker compose --profile sim --profile policy up     # or --profile low / high
+```
+
+Happy with it? Drop `GO1_ROBOT_IP` and `--profile sim`: the same command runs the real robot.
+See [Test in simulation](https://sattwik-sahu.github.io/unitree_go1_ros/simulation/).
+
+## Images
+
+| Image | Profiles | Size | Start (to ready) |
+|---|---|---|---|
+| `go1_control:deploy` | `high`, `low` | 1.05 GB | ~2 s |
+| `go1_control:isaac` | `policy` | 19.7 GB | ~20 s to policy active (+ engine build on first run) |
+| `go1_sim:latest` | `sim` | 21 GB | ~25 s (first start ~145 s) |
+
 ## Configuration
 
 | What | Where |
 |---|---|
-| Robot IP, ports, limits | `config/params.high.yaml`, `config/params.low.yaml` |
+| Robot IP, ports, limits | `config/params.high.yaml`, `config/params.low.yaml` (IP also `GO1_ROBOT_IP`) |
+| Isaac policy controllers (rate, gains, safety) | `config/params.policy.yaml` ([guide](docs/policy-params.md)) |
 | Domain ID, middleware (Fast DDS / Cyclone / Zenoh) | `.env` (see `.env.example`) |
 
 ## Packages
@@ -99,7 +136,9 @@ See [Controllers](https://sattwik-sahu.github.io/unitree_go1_ros/controllers/) f
 | `go1_driver` | high-level node, low-level ros2_control hardware plugin |
 | `go1_description` | URDF/xacro + meshes (shared by both modes) |
 | `go1_bringup` | launch files, `stand` command |
+| `go1_isaac_deploy` | Isaac Lab / Isaac Sim policies via Isaac ROS Deploy |
 | `go1_tools` | keyboard teleop, Foxglove bridge + layout (dev only) |
+| `sim/` (not a ROS package) | simulated Go1 for Isaac Sim, see [Test in simulation](docs/simulation.md) |
 
 ## Acknowledgements
 

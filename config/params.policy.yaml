@@ -1,0 +1,177 @@
+# Isaac ROS Deploy: run an Isaac Lab / Isaac Sim policy (LEAPP bundle) on the Go1.
+# Layered ON TOP of params.low.yaml by go1_isaac_deploy/go1_policy.launch.py
+# (same keys win here). "/**/" = any namespace (default "go1").
+# Every parameter, and what to change for a new policy: docs/policy-params.md
+#
+# Chain (both runtimes):
+#
+#   ros2_control runtime:  inference_controller ─┐
+#   ROS 2 node runtime:    policy graph ─ joint_commands ─ policy_command_controller ─┤
+#                                                                                     ▼
+#        safety_controller/<joint>/{position,kp,kd}_raw ── safety_controller ── Go1 hardware
+#
+# safety_controller blends the policy with the pose it was activated in
+# (blend_ratio 0 = hold, 1 = policy) and switches to freeze_controller if joint
+# velocities leave the expected range. `ros2 run go1_isaac_deploy policy start`
+# does the hand-off from stand_controller.
+
+/**/controller_manager:
+  ros__parameters:
+    # update_rate (500 Hz) comes from params.low.yaml. Policy rate = update_rate / decimation.
+
+    # Lyrical defaults this to true: a command >0.5 deg past a URDF limit then
+    # deactivates the whole chain (legs go to damping). NVIDIA turns it off and
+    # relies on safety_controller instead.
+    enforce_command_limits: false
+
+    # --- ros2_control runtime: the policy runs inside the control loop ---
+    inference_controller:
+      type: isaac_ros_deploy_ros2_control/InferenceController
+    # --- ROS 2 node runtime: the policy runs in its own nodes and publishes
+    #     isaac_ros_deploy_interfaces/JointCommand; this forwards it ---
+    policy_command_controller:
+      type: isaac_ros_deploy_ros2_control/ForwardJointCommandController
+    # --- shared ---
+    safety_controller:
+      type: isaac_ros_deploy_ros2_control/SafetyController
+    freeze_controller:
+      type: isaac_ros_deploy_ros2_control/FreezeController
+    joint_command_broadcaster:
+      type: isaac_ros_deploy_ros2_control/JointCommandBroadcaster
+
+/**/inference_controller:
+  ros__parameters:
+    config_path: ""          # LEAPP bundle YAML; set by the launch argument policy:=
+    # Run the policy every N control cycles: 500 Hz / 10 = 50 Hz, which matches
+    # Isaac Lab's Go1 velocity tasks (sim.dt 0.005 x decimation 4).
+    # Use update_rate / (1 / (sim.dt * decimation)) of YOUR task.
+    decimation: 10
+    # Write into safety_controller's reference interfaces, not the hardware
+    command_prefix: safety_controller
+    command_suffix: _raw
+    # Inputs that come from topics. Joint position/velocity and the IMU
+    # (state/body/rotation, state/body/angular_velocity) are read straight from
+    # the hardware's state interfaces. Topics are relative to the namespace.
+    topic_input_sources: ["command/body/velocity"]
+    source_to_topic:
+      # geometry_msgs/Twist. Publish on cmd_vel: cmd_vel_guard forwards it here and
+      # sends zero when it goes silent (launch arg cmd_vel_timeout)
+      command/body/velocity: policy/cmd_vel
+      # A policy trained with base_lin_vel needs an estimator, e.g.:
+      # state/body/linear_velocity: odom   # nav_msgs/Odometry (add it to topic_input_sources)
+    publish_debug_topics: false        # true: ~/debug_observation, ~/debug_action
+
+/**/policy_command_controller:
+  ros__parameters:
+    joint_command_topic: policy/joint_commands   # OutputBuilderNode, namespace <ns>/policy
+    command_prefix: safety_controller
+    command_suffix: _raw
+    # Gains used when the policy's JointCommand has no kp/kd
+    kp:
+      ".*": 25.0
+    kd:
+      ".*": 0.5
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+
+/**/safety_controller:
+  ros__parameters:
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+    # The Go1 motors take q*, kp, kd. Leave velocity/effort unclaimed: the
+    # hardware then uses dq* = 0 and tau_ff = 0.
+    hardware_command_interfaces: [position, kp, kd]
+    # PD gains sent with the policy's position targets when the policy does not
+    # output its own (kinds kp / kd; the Go1Offroad exports do: 25 / 0.5).
+    # Match the stiffness/damping of YOUR training actuators.
+    kp:
+      ".*": 25.0
+    kd:
+      ".*": 0.5
+    default_kp: 25.0
+    default_kd: 0.5
+    blend_strategy: interpolate
+    # 0 = hold the activation pose, 1 = follow the policy. Starts at 0;
+    # `policy start` raises it. Changes are rate limited (per second):
+    blend_ratio: 0.0
+    max_blend_ratio_speed: 1.0
+    # Optional: blend from a fixed pose instead of the activation pose
+    # default_position:
+    #   ".*_hip_joint": 0.0
+    #   ".*_thigh_joint": 0.9
+    #   ".*_calf_joint": -1.8
+    out_of_domain_detection:
+      velocity_threshold:
+        mean_velocity: 10.0   # rad/s, mean over joints
+        max_velocity: 25.0    # rad/s, any joint (Go1 motors top out near 30)
+      emergency_controller: freeze_controller
+      switch_timeout: 2.0
+      # Stop these when freezing (empty = everything)
+      deactivate_controllers:
+        - inference_controller
+        - policy_command_controller
+        - safety_controller
+        - joint_command_broadcaster
+
+# Emergency hold: stiffens the joints where they are
+/**/freeze_controller:
+  ros__parameters:
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+    kp:
+      ".*": 30.0
+    kd:
+      ".*": 1.0
+
+# Publishes what the policy asked for (before safety blending)
+/**/joint_command_broadcaster:
+  ros__parameters:
+    topic_name: applied_joint_commands
+    command_prefix: safety_controller
+    command_suffix: _raw
+    joints:
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint

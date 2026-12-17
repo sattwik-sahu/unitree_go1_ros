@@ -8,6 +8,7 @@
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
 
   <exec_depend>go1_description</exec_depend>
   <exec_depend>go1_driver</exec_depend>
@@ -17,19 +18,20 @@
 
   <!-- low-level (ros2_control) -->
   <exec_depend>controller_manager</exec_depend>
-  <exec_depend>effort_controllers</exec_depend>
   <exec_depend>forward_command_controller</exec_depend>
   <exec_depend>imu_sensor_broadcaster</exec_depend>
   <exec_depend>joint_state_broadcaster</exec_depend>
   <exec_depend>joint_trajectory_controller</exec_depend>
-  <exec_depend>position_controllers</exec_depend>
   <exec_depend>ros2controlcli</exec_depend>
-  <exec_depend>velocity_controllers</exec_depend>
 
-  <!-- stand script -->
+  <!-- go1_bringup Python package: stand, controller manager client, mock high level -->
   <exec_depend>builtin_interfaces</exec_depend>
   <exec_depend>control_msgs</exec_depend>
   <exec_depend>controller_manager_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>trajectory_msgs</exec_depend>
 

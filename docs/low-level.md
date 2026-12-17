@@ -2,6 +2,10 @@
 
 Joint-level control with **ros2_control** at 500 Hz. You command every motor; nothing keeps the robot upright for you.
 
+![stand up and down on mock hardware](assets/demos/low_level.gif)
+
+*Mock hardware (`use_mock_hardware:=true`) shown in RViz: `stand up`, then `stand down`.*
+
 !!! danger "Read this first"
     - **Hang the robot up** (or let it lie down) for your first runs.
     - Keep the **remote in hand**. Unitree's power limit (`PowerProtect`) is on at level 1 (10 %).
@@ -54,7 +58,7 @@ Each motor runs `tau = kp·(q* − q) + kd·(dq* − dq) + tau_ff`.
 | command | `position` (q\*), `velocity` (dq\*), `effort` (tau_ff), `kp`, `kd` |
 | state | `position`, `velocity`, `effort` |
 
-Sensors: `imu_sensor` (orientation, angular velocity, acceleration) and `FR_foot` … `RL_foot` (`force.z`, raw).
+Sensors: `imu` (orientation, angular velocity, acceleration) and `FR_foot` … `RL_foot` (`force.z`, raw).
 
 **Unclaimed commands fall back to safe defaults:**
 

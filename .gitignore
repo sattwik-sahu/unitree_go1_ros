@@ -11,3 +11,8 @@ site/
 
 # Local compose settings
 .env
+
+# Exported policies (LEAPP bundles): local only, never pushed
+config/policies/
+sim_output/
+__pycache__/

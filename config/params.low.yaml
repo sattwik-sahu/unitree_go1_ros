@@ -27,12 +27,14 @@
     # Streaming commands: std_msgs/Float64MultiArray, 12 values in `joints` order.
     # They claim different interfaces, so you can combine them, e.g.
     # position + kp + kd (PD with your gains) or effort + kd (torque control).
+    # (forward_command_controller instead of position_/velocity_/effort_controllers:
+    # same topics, and it also exists in ROS 2 Lyrical, where those were removed)
     position_controller:
-      type: position_controllers/JointGroupPositionController
+      type: forward_command_controller/ForwardCommandController
     velocity_controller:
-      type: velocity_controllers/JointGroupVelocityController
+      type: forward_command_controller/ForwardCommandController
     effort_controller:
-      type: effort_controllers/JointGroupEffortController
+      type: forward_command_controller/ForwardCommandController
     kp_controller:
       type: forward_command_controller/ForwardCommandController
     kd_controller:
@@ -40,7 +42,7 @@
 
 /**/imu_sensor_broadcaster:
   ros__parameters:
-    sensor_name: imu_sensor
+    sensor_name: imu
     frame_id: imu_link
 
 /**/stand_controller:
@@ -62,6 +64,24 @@
     command_interfaces: [position]
     state_interfaces: [position, velocity]
     allow_partial_joints_goal: false
+    # A stand-up or lie-down only succeeds if the legs really get there: if the
+    # driver fell back to damping (e.g. PowerProtect) the action fails instead.
+    constraints:
+      goal_time: 1.0                    # s after the motion's end to arrive
+      stopped_velocity_tolerance: 0.5   # rad/s: "stopped" at the goal
+      # per joint: how far (rad) from the target still counts as arrived
+      FR_hip_joint: {goal: 0.25}
+      FR_thigh_joint: {goal: 0.25}
+      FR_calf_joint: {goal: 0.25}
+      FL_hip_joint: {goal: 0.25}
+      FL_thigh_joint: {goal: 0.25}
+      FL_calf_joint: {goal: 0.25}
+      RR_hip_joint: {goal: 0.25}
+      RR_thigh_joint: {goal: 0.25}
+      RR_calf_joint: {goal: 0.25}
+      RL_hip_joint: {goal: 0.25}
+      RL_thigh_joint: {goal: 0.25}
+      RL_calf_joint: {goal: 0.25}
 
 # Order of the 12 values in every Float64MultiArray command
 
@@ -80,6 +100,7 @@
       - RL_hip_joint
       - RL_thigh_joint
       - RL_calf_joint
+    interface_name: position
 
 /**/velocity_controller:
   ros__parameters:
@@ -96,6 +117,7 @@
       - RL_hip_joint
       - RL_thigh_joint
       - RL_calf_joint
+    interface_name: velocity
 
 /**/effort_controller:
   ros__parameters:
@@ -112,6 +134,7 @@
       - RL_hip_joint
       - RL_thigh_joint
       - RL_calf_joint
+    interface_name: effort
 
 /**/kp_controller:
   ros__parameters:

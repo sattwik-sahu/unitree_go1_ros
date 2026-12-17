@@ -23,12 +23,9 @@ Then drive it from the [devcontainer](setup.md):
 ros2 run go1_tools keyboard_teleop
 ```
 
-!!! tip "No robot? Try low-level in simulation"
-    ```bash
-    ros2 launch go1_bringup go1_low.launch.py \
-      params_file:=/ros2_ws/config/params.low.yaml use_mock_hardware:=true
-    ros2 run go1_bringup stand up
-    ```
+!!! tip "No robot, or a new policy? Test in simulation first"
+    A simulated Go1 in Isaac Sim answers like the real one: the same driver, controllers and
+    policy run on it unchanged. See [Test in simulation](simulation.md).
 
 ## Packages
 
@@ -37,4 +34,5 @@ ros2 run go1_tools keyboard_teleop
 | `go1_driver` | high-level node, low-level ros2_control hardware plugin |
 | `go1_description` | URDF/xacro + meshes (one model for both modes) |
 | `go1_bringup` | launch files, `stand` command |
+| `go1_isaac_deploy` | run Isaac Lab / Isaac Sim policies with Isaac ROS Deploy ([Isaac ROS Deploy guide](isaac-deploy.md)) |
 | `go1_tools` | keyboard teleop, Foxglove bridge (dev only) |

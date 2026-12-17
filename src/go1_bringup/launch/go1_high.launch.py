@@ -11,6 +11,8 @@ Robot IP/ports, speed limits and frames come from ``params_file``
 Launch arguments:
     params_file:  High-level parameters YAML (required).
     namespace:    Namespace for nodes and topics (default ``go1``).
+    use_mock_hardware: ``true`` = no robot: a stand-in driver integrates ``cmd_vel``.
+    robot_ip:     Overrides ``robot_ip`` from params_file (default: keep it).
 
 Example::
 
@@ -19,7 +21,8 @@ Example::
 """
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
@@ -38,13 +41,32 @@ def generate_launch_description():
         launch_arguments={"namespace": namespace}.items(),
     )
 
-    driver = Node(
-        package="go1_driver",
-        executable="high_level_node",
+    use_mock_hardware = LaunchConfiguration("use_mock_hardware")
+
+    def driver(context):
+        """The real driver; ``robot_ip``, when given, overrides params_file."""
+        robot_ip = LaunchConfiguration("robot_ip").perform(context)
+        overrides = [{"robot_ip": robot_ip}] if robot_ip else []
+        return [
+            Node(
+                package="go1_driver",
+                executable="high_level_node",
+                name="go1_high_level",
+                namespace=namespace,
+                parameters=[params_file, *overrides],
+                output="screen",
+                condition=UnlessCondition(use_mock_hardware),
+            )
+        ]
+
+    mock_driver = Node(
+        package="go1_bringup",
+        executable="mock_high_level",
         name="go1_high_level",
         namespace=namespace,
         parameters=[params_file],
         output="screen",
+        condition=IfCondition(use_mock_hardware),
     )
 
     return LaunchDescription(
@@ -59,7 +81,18 @@ def generate_launch_description():
                 "params_file",
                 description="Full path to the Go1 high-level parameters YAML",
             ),
+            DeclareLaunchArgument(
+                "use_mock_hardware",
+                default_value="false",
+                description="Run without a robot: a stand-in driver integrates cmd_vel",
+            ),
+            DeclareLaunchArgument(
+                "robot_ip",
+                default_value="",
+                description="Robot IP; empty = robot_ip from params_file",
+            ),
             robot_model,
-            driver,
+            OpaqueFunction(function=driver),
+            mock_driver,
         ]
     )

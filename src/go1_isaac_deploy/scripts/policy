@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+"""Hand the Go1 to an Isaac policy and back. See go1_isaac_deploy.cli."""
+
+from go1_isaac_deploy.cli import main
+
+if __name__ == '__main__':
+    main()

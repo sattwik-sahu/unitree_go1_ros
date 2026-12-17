@@ -1,0 +1,67 @@
+name: CI
+
+# Required checks for pull requests into main. The Isaac images (policy, sim)
+# are too large for hosted runners and are not built here.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ros:
+    name: ROS packages (build, tests, mock robot)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive  # Unitree SDK; meshes (LFS) are not needed
+      - uses: docker/setup-buildx-action@v4
+      - name: Build and run the package tests
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build the robot image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: deploy
+          tags: go1_control:deploy
+          load: true
+          cache-from: type=gha
+      - name: Low and high level on mock hardware
+        run: docker/smoke_test.sh
+
+      - name: compose profiles start (mock hardware)
+        env:
+          GO1_MOCK_HARDWARE: "true"
+        run: |
+          for profile in high low; do
+            docker compose --profile $profile up -d --no-build
+            sleep 10
+            state=$(docker compose --profile $profile ps -a --format '{{.State}}' go1_$profile)
+            docker compose --profile $profile logs --tail 20
+            docker compose --profile $profile down
+            [ "$state" = running ] || { echo "go1_$profile is $state"; exit 1; }
+          done
+
+  sim:
+    name: Simulator unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pytest
+      - run: pytest sim
