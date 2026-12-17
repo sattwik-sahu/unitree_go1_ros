@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+"""Zero the policy's velocity command when cmd_vel goes silent. See go1_isaac_deploy.cmd_vel_guard."""
+
+from go1_isaac_deploy.cmd_vel_guard import main
+
+if __name__ == '__main__':
+    main()

@@ -54,7 +54,9 @@
     # the hardware's state interfaces. Topics are relative to the namespace.
     topic_input_sources: ["command/body/velocity"]
     source_to_topic:
-      command/body/velocity: cmd_vel     # geometry_msgs/Twist, e.g. go1_tools keyboard_teleop
+      # geometry_msgs/Twist. Publish on cmd_vel: cmd_vel_guard forwards it here and
+      # sends zero when it goes silent (launch arg cmd_vel_timeout)
+      command/body/velocity: policy/cmd_vel
       # A policy trained with base_lin_vel needs an estimator, e.g.:
       # state/body/linear_velocity: odom   # nav_msgs/Odometry (add it to topic_input_sources)
     publish_debug_topics: false        # true: ~/debug_observation, ~/debug_action

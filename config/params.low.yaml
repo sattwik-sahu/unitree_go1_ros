@@ -64,6 +64,24 @@
     command_interfaces: [position]
     state_interfaces: [position, velocity]
     allow_partial_joints_goal: false
+    # A stand-up or lie-down only succeeds if the legs really get there: if the
+    # driver fell back to damping (e.g. PowerProtect) the action fails instead.
+    constraints:
+      goal_time: 1.0                    # s after the motion's end to arrive
+      stopped_velocity_tolerance: 0.5   # rad/s: "stopped" at the goal
+      # per joint: how far (rad) from the target still counts as arrived
+      FR_hip_joint: {goal: 0.25}
+      FR_thigh_joint: {goal: 0.25}
+      FR_calf_joint: {goal: 0.25}
+      FL_hip_joint: {goal: 0.25}
+      FL_thigh_joint: {goal: 0.25}
+      FL_calf_joint: {goal: 0.25}
+      RR_hip_joint: {goal: 0.25}
+      RR_thigh_joint: {goal: 0.25}
+      RR_calf_joint: {goal: 0.25}
+      RL_hip_joint: {goal: 0.25}
+      RL_thigh_joint: {goal: 0.25}
+      RL_calf_joint: {goal: 0.25}
 
 # Order of the 12 values in every Float64MultiArray command
 

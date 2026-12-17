@@ -39,30 +39,53 @@ RUN rosdep update \
     && echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> ~/.bashrc \
     && echo "[ -f /ros2_ws/install/setup.bash ] && source /ros2_ws/install/setup.bash" >> ~/.bashrc
 
-# ----------------- Deployment stage --------------------
-# Helper stage --> Build the packages by copying only the package.xml files
+# ----------------- Deployment stages --------------------
+# Package manifests only, so dependency layers survive source edits
 FROM alpine:3 AS pkg-manifests
 COPY src /tmp/src
 RUN find /tmp/src -type f ! -name package.xml -delete
 
-# The actual deployment stage
-FROM base AS deploy
+# Build (and, for CI, test) the workspace with the full toolchain
+FROM base AS build
 ARG ROS_DISTRO
-# Get the package manifests from the helper stage
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 COPY --from=pkg-manifests /tmp/src ./src
-# Install ROS2 dependencies (Isaac ROS Deploy exists for Lyrical only: see the
-# "isaac" target below; go1_isaac_deploy still builds here, it just can't run)
+# Isaac ROS Deploy exists for Lyrical only (see the "isaac" target below);
+# go1_isaac_deploy still builds here, it just can't run.
 RUN apt-get update && rosdep update \
     && rosdep install --from-paths src --ignore-src -y --skip-keys "${ISAAC_ROSDEP_KEYS}" \
+    && rosdep keys --from-paths src --ignore-src --dependency-types exec \
+        | grep -v -x -F -f <(tr ' ' '\n' <<< "${ISAAC_ROSDEP_KEYS}") \
+        | xargs rosdep resolve 2>/dev/null | grep -v '^#' | tr ' ' '\n' | sort -u > /runtime-packages.txt \
     && rm -rf /var/lib/apt/lists/*
-# Build the ROS2 packages
 COPY src ./src
 RUN . /opt/ros/${ROS_DISTRO}/setup.sh \
-    && colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release \
-    && rm -rf build log
-# Add sourcing the workspace to the bashrc
+    && colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
+
+# CI: docker build --target test .   (runs every package's tests)
+FROM build AS test
+RUN . /opt/ros/${ROS_DISTRO}/setup.sh \
+    && colcon test --event-handlers console_direct+ \
+    && colcon test-result --verbose
+
+# The robot image: ros-core, the run-time dependencies and the built workspace.
+# No compiler, no build files (the Unitree SDK is linked statically).
+FROM ros:${ROS_DISTRO}-ros-core AS deploy
+ARG ROS_DISTRO
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+COPY --from=build /runtime-packages.txt /tmp/
+RUN apt-get update && xargs -a /tmp/runtime-packages.txt apt-get install -y --no-install-recommends \
+        ros-${ROS_DISTRO}-rmw-cyclonedds-cpp \
+        ros-${ROS_DISTRO}-rmw-zenoh-cpp \
+        ros-${ROS_DISTRO}-foxglove-bridge \
+    && rm -rf /var/lib/apt/lists/* /tmp/runtime-packages.txt
+WORKDIR /ros2_ws
+COPY --from=build /ros2_ws/install ./install
+COPY --chmod=755 docker/entrypoint.sh /entrypoint.sh
 RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> /root/.bashrc \
-    && echo "[ -f /ros2_ws/install/setup.bash ] && source /ros2_ws/install/setup.bash" >> /root/.bashrc
+    && echo "source /ros2_ws/install/setup.bash" >> /root/.bashrc
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["bash"]
 
 # ================= Isaac ROS Deploy (policies from Isaac Lab / Isaac Sim) =================
 # Isaac ROS 5.1 is built for ROS 2 Lyrical on Ubuntu 24.04 with CUDA 13.2. This
@@ -149,6 +172,7 @@ ENTRYPOINT ["/entrypoint.sh"]
 CMD ["bash"]
 
 FROM isaac-base AS isaac
+RUN apt-get update && apt-get install -y ros-lyrical-rmw-fastrtps-cpp && rm -rf /var/lib/apt/lists/*
 COPY --from=pkg-manifests /tmp/src ./src
 RUN apt-get update && rosdep update --rosdistro lyrical \
     && rosdep install --from-paths src --ignore-src -y --rosdistro lyrical \
@@ -159,3 +183,36 @@ RUN . /opt/ros/lyrical/setup.sh \
     && rm -rf build log
 RUN echo "source /opt/ros/lyrical/setup.bash" >> /root/.bashrc \
     && echo "[ -f /ros2_ws/install/setup.bash ] && source /ros2_ws/install/setup.bash" >> /root/.bashrc
+
+# ================= Simulated Go1 (Isaac Sim) =================
+# A Go1 in Isaac Sim that answers on the robot's UDP ports, so the stages
+# above drive it unchanged (GO1_ROBOT_IP=127.0.0.1). See docs/simulation.md.
+#   docker compose --profile sim build      (~11 GB download, Isaac Sim image)
+
+# The URDF comes from the same xacro the driver uses: one robot description.
+FROM deploy AS sim-urdf
+RUN . install/setup.sh \
+    && xacro install/go1_description/share/go1_description/xacro/robot.xacro -o /go1.urdf
+
+FROM nvcr.io/nvidia/isaac-sim:6.2.0 AS sim
+USER root
+# ffmpeg encodes `go1_sim render` videos
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+USER isaac-sim
+# One folder for every cache (Kit's shaders in kit/cache, CUDA and Warp kernels, the
+# converted robot USD), so a single volume keeps them and later starts skip the warm-up
+ENV ACCEPT_EULA=Y \
+    PRIVACY_CONSENT=Y \
+    CUDA_CACHE_PATH=/isaac-sim/.cache/nv/ComputeCache \
+    PYTHONPATH=/opt/go1_sim \
+    GO1_SIM_URDF=/opt/go1_sim/go1.urdf \
+    GO1_SIM_DESCRIPTION=/opt/go1_sim/go1_description
+RUN mkdir -p /isaac-sim/.cache/nv /isaac-sim/.cache/kit \
+    && ln -s /isaac-sim/.cache/kit /isaac-sim/kit/cache
+COPY --from=sim-urdf /go1.urdf /opt/go1_sim/go1.urdf
+COPY src/go1_description/meshes /opt/go1_sim/go1_description/meshes
+COPY sim/go1_sim /opt/go1_sim/go1_sim
+COPY --chmod=755 sim/entrypoint.sh /opt/go1_sim/entrypoint.sh
+ENTRYPOINT ["/opt/go1_sim/entrypoint.sh"]
+CMD ["run"]

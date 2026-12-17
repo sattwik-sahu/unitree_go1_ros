@@ -24,6 +24,7 @@ Launch arguments:
     runtime:             ``ros2_control`` | ``nodes``.
     namespace:           Namespace (default ``go1``).
     use_mock_hardware:   ``true`` = no robot needed.
+    robot_ip:            Overrides ``robot_ip`` from params_file (default: keep it).
     autostart:           ``true`` = stand up, wait, start the policy automatically.
     stand_hold:          Seconds to stand before the policy starts (default 5).
     source_to_topic:     ``nodes`` only: ``source:topic,...`` overrides for the
@@ -53,8 +54,8 @@ def setup(context):
     """Merge the params files, then start low-level control, controllers and policy."""
     cfg = {name: LaunchConfiguration(name).perform(context) for name in (
         'params_file', 'policy_params_file', 'policy', 'runtime', 'namespace',
-        'use_mock_hardware', 'source_to_topic', 'controller_spawner_timeout',
-        'autostart', 'stand_hold')}
+        'use_mock_hardware', 'robot_ip', 'source_to_topic', 'controller_spawner_timeout',
+        'autostart', 'stand_hold', 'cmd_vel_timeout')}
     runtime = cfg['runtime']
     policy = find_bundle(cfg['policy'])
     print(f'[go1_policy] policy bundle: {policy} (runtime: {runtime})')
@@ -74,6 +75,7 @@ def setup(context):
                 'params_file': params_file,
                 'namespace': namespace,
                 'use_mock_hardware': cfg['use_mock_hardware'],
+                'robot_ip': cfg['robot_ip'],
             }.items(),
         ),
         # inference_controller loads last: it builds the TensorRT engine in
@@ -94,6 +96,15 @@ def setup(context):
         ),
     ]
 
+    # The policy reads policy/cmd_vel; the guard zeroes it when cmd_vel goes silent.
+    actions.append(Node(
+        package='go1_isaac_deploy',
+        executable='cmd_vel_guard',
+        namespace=namespace,
+        parameters=[{'timeout': float(cfg['cmd_vel_timeout'])}],
+        output='screen',
+    ))
+
     if cfg['autostart'].lower() == 'true':
         actions.append(Node(
             package='go1_isaac_deploy',
@@ -113,7 +124,7 @@ def setup(context):
             f'state/joint/velocity:{ns}/joint_states',
             f'state/body/rotation:{ns}/imu_sensor_broadcaster/imu',
             f'state/body/angular_velocity:{ns}/imu_sensor_broadcaster/imu',
-            f'command/body/velocity:{ns}/cmd_vel',
+            f'command/body/velocity:{ns}/policy/cmd_vel',
         ])
         # Outputs keep their default topic: JointCommand -> <ns>/policy/joint_commands,
         # which policy_command_controller subscribes to.
@@ -149,6 +160,8 @@ def generate_launch_description():
                               description='Namespace for the Go1 nodes and topics'),
         DeclareLaunchArgument('use_mock_hardware', default_value='false',
                               description='Simulate the robot (mock_components)'),
+        DeclareLaunchArgument('robot_ip', default_value='',
+                              description='Robot IP; empty = robot_ip from params_file'),
         DeclareLaunchArgument('source_to_topic', default_value='',
                               description='runtime:=nodes only. Comma-separated '
                                           'source:topic mappings for the policy inputs'),
@@ -157,6 +170,9 @@ def generate_launch_description():
                                           'the policy (go1_isaac_deploy policy auto)'),
         DeclareLaunchArgument('stand_hold', default_value='5',
                               description='Seconds to stand before the policy starts'),
+        DeclareLaunchArgument('cmd_vel_timeout', default_value='0.5',
+                              description='Seconds without cmd_vel before the policy is '
+                                          'commanded to stand still'),
         DeclareLaunchArgument('controller_spawner_timeout', default_value='300',
                               description='Seconds to wait for the controller manager '
                                           'and for loading controllers'),

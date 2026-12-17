@@ -6,6 +6,10 @@
 #                                             # low level + Isaac policy (Isaac ROS Deploy, GPU)
 #   docker compose --profile high --profile zenoh up   # + Zenoh router
 #
+# Simulated robot first (Isaac Sim, see docs/simulation.md): add the sim
+# profile and point the driver at it, e.g.
+#   GO1_ROBOT_IP=127.0.0.1 docker compose --profile sim --profile low up
+#
 # Settings come from your shell or a .env file next to this one
 # (copy .env.example): ROS_DOMAIN_ID, RMW_IMPLEMENTATION, GO1_* paths.
 
@@ -36,11 +40,16 @@ services:
       - high
     volumes:
       - ${GO1_HIGH_PARAMS:-./config/params.high.yaml}:/ros2_ws/config/params.yaml:ro
+    depends_on:
+      go1_sim:  # only with --profile sim; ignored on the real robot
+        condition: service_healthy
+        required: false
     command: >
       ros2 launch go1_bringup go1_high.launch.py
       params_file:=/ros2_ws/config/params.yaml
       namespace:=${GO1_NAMESPACE:-go1}
       use_mock_hardware:=${GO1_MOCK_HARDWARE:-false}
+      robot_ip:=${GO1_ROBOT_IP:-}
 
   go1_low:
     <<: *go1-control
@@ -54,11 +63,16 @@ services:
     ulimits:
       rtprio: 99
       memlock: -1
+    depends_on:
+      go1_sim:  # only with --profile sim; ignored on the real robot
+        condition: service_healthy
+        required: false
     command: >
       ros2 launch go1_bringup go1_low.launch.py
       params_file:=/ros2_ws/config/params.yaml
       namespace:=${GO1_NAMESPACE:-go1}
       use_mock_hardware:=${GO1_MOCK_HARDWARE:-false}
+      robot_ip:=${GO1_ROBOT_IP:-}
 
   # Low level + an Isaac Lab / Isaac Sim policy (Isaac ROS Deploy, ROS 2 Lyrical, GPU).
   #   LEAPP_POLICY_PATH=./config/policies/<export> docker compose --profile policy up
@@ -94,6 +108,10 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+    depends_on:
+      go1_sim:  # only with --profile sim; ignored on the real robot
+        condition: service_healthy
+        required: false
     command: >
       ros2 launch go1_isaac_deploy go1_policy.launch.py
       params_file:=/ros2_ws/config/params.yaml
@@ -104,6 +122,38 @@ services:
       stand_hold:=${GO1_STAND_HOLD:-5}
       namespace:=${GO1_NAMESPACE:-go1}
       use_mock_hardware:=${GO1_MOCK_HARDWARE:-false}
+      robot_ip:=${GO1_ROBOT_IP:-}
+
+  # Simulated Go1 in Isaac Sim, on the robot's UDP ports (GPU). Run it with the
+  # driver of your choice and point the driver at it:
+  #   GO1_ROBOT_IP=127.0.0.1 docker compose --profile sim --profile low up
+  go1_sim:
+    image: go1_sim:latest
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: sim
+    profiles:
+      - sim
+    network_mode: host
+    volumes:
+      - go1_sim_cache:/isaac-sim/.cache  # shaders + robot USD: later starts are faster
+      - ${GO1_SIM_OUTPUT:-./sim_output}:/output
+    command: run ${GO1_SIM_ARGS:-}
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/go1_sim.ready"]
+      interval: 2s
+      start_period: 10m  # first start compiles shaders
+      start_interval: 2s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    stop_signal: SIGINT
+    stop_grace_period: 20s
 
   # rmw_zenoh needs one router per machine. Skip it if one already runs.
   zenoh_router:
@@ -118,3 +168,6 @@ services:
     profiles:
       - viz
     command: ros2 launch foxglove_bridge foxglove_bridge_launch.xml
+
+volumes:
+  go1_sim_cache:

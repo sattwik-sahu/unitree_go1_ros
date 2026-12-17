@@ -113,7 +113,7 @@ Only one of the first two runs, depending on `GO1_POLICY_RUNTIME`.
     command_suffix: _raw
     topic_input_sources: ["command/body/velocity"]
     source_to_topic:
-      command/body/velocity: cmd_vel
+      command/body/velocity: policy/cmd_vel   # cmd_vel, zeroed by cmd_vel_guard when silent
     publish_debug_topics: false
 ```
 

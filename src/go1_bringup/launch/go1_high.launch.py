@@ -12,6 +12,7 @@ Launch arguments:
     params_file:  High-level parameters YAML (required).
     namespace:    Namespace for nodes and topics (default ``go1``).
     use_mock_hardware: ``true`` = no robot: a stand-in driver integrates ``cmd_vel``.
+    robot_ip:     Overrides ``robot_ip`` from params_file (default: keep it).
 
 Example::
 
@@ -20,7 +21,7 @@ Example::
 """
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
 from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
@@ -41,15 +42,23 @@ def generate_launch_description():
     )
 
     use_mock_hardware = LaunchConfiguration("use_mock_hardware")
-    driver = Node(
-        package="go1_driver",
-        executable="high_level_node",
-        name="go1_high_level",
-        namespace=namespace,
-        parameters=[params_file],
-        output="screen",
-        condition=UnlessCondition(use_mock_hardware),
-    )
+
+    def driver(context):
+        """The real driver; ``robot_ip``, when given, overrides params_file."""
+        robot_ip = LaunchConfiguration("robot_ip").perform(context)
+        overrides = [{"robot_ip": robot_ip}] if robot_ip else []
+        return [
+            Node(
+                package="go1_driver",
+                executable="high_level_node",
+                name="go1_high_level",
+                namespace=namespace,
+                parameters=[params_file, *overrides],
+                output="screen",
+                condition=UnlessCondition(use_mock_hardware),
+            )
+        ]
+
     mock_driver = Node(
         package="go1_bringup",
         executable="mock_high_level",
@@ -77,8 +86,13 @@ def generate_launch_description():
                 default_value="false",
                 description="Run without a robot: a stand-in driver integrates cmd_vel",
             ),
+            DeclareLaunchArgument(
+                "robot_ip",
+                default_value="",
+                description="Robot IP; empty = robot_ip from params_file",
+            ),
             robot_model,
-            driver,
+            OpaqueFunction(function=driver),
             mock_driver,
         ]
     )

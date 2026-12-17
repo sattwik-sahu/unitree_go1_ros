@@ -10,12 +10,14 @@ Starts, in ``<namespace>``:
 
 The robot's UDP endpoint (``robot_ip``, ``robot_port``, ``local_port``) is read
 from the ``go1_hardware`` block of ``params_file`` and baked into the URDF:
-ros2_control hardware plugins only get parameters from the URDF.
+ros2_control hardware plugins only get parameters from the URDF. The
+``robot_ip`` argument overrides the file, e.g. ``127.0.0.1`` for the simulator.
 
 Launch arguments:
     params_file:        Low-level parameters YAML (required).
     namespace:          Namespace for nodes and topics (default ``go1``).
     use_mock_hardware:  ``true`` = no robot needed.
+    robot_ip:           Overrides ``robot_ip`` from params_file (default: keep it).
 
 Example::
 
@@ -54,6 +56,10 @@ def read_hardware_params(params_file):
 def robot_model(context):
     """Include description.launch.py with the UDP settings from params_file."""
     params_file = LaunchConfiguration("params_file").perform(context)
+    udp = read_hardware_params(params_file)
+    robot_ip = LaunchConfiguration("robot_ip").perform(context)
+    if robot_ip:
+        udp["robot_ip"] = robot_ip
     return [
         IncludeLaunchDescription(
             PathJoinSubstitution(
@@ -62,7 +68,7 @@ def robot_model(context):
             launch_arguments={
                 "namespace": LaunchConfiguration("namespace"),
                 "use_mock_hardware": LaunchConfiguration("use_mock_hardware"),
-                **read_hardware_params(params_file),
+                **udp,
             }.items(),
         )
     ]
@@ -118,6 +124,11 @@ def generate_launch_description():
                 "use_mock_hardware",
                 default_value="false",
                 description="Simulate the robot (mock_components) - no robot needed",
+            ),
+            DeclareLaunchArgument(
+                "robot_ip",
+                default_value="",
+                description="Robot IP; empty = robot_ip from params_file",
             ),
             OpaqueFunction(function=robot_model),
             controller_manager,

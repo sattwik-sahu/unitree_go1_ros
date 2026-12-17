@@ -106,7 +106,7 @@ Look at the `kind:` of each input in the bundle YAML. On the Go1 these kinds wor
 |---|---|
 | `state/joint/position`, `state/joint/velocity` | the motors (`ros2_control` runtime: state interfaces; `nodes`: `/go1/joint_states`) |
 | `state/body/rotation`, `state/body/angular_velocity` | the IMU (`imu` sensor; `nodes`: `/go1/imu_sensor_broadcaster/imu`) |
-| `command/body/velocity` | `/go1/cmd_vel` (`geometry_msgs/Twist`: `linear.x`, `linear.y`, `angular.z`) |
+| `command/body/velocity` | `/go1/cmd_vel` (`geometry_msgs/Twist`: `linear.x`, `linear.y`, `angular.z`), via `cmd_vel_guard` |
 | inputs without a kind (history, last action) | fed back inside the bundle (`feedback_flow`) |
 
 !!! warning "No body linear velocity"
@@ -235,7 +235,8 @@ GO1_MOCK_HARDWARE=true LEAPP_POLICY_PATH=./config/policies/payload_3800 \
 
 | Topic | Type | |
 |---|---|---|
-| `/go1/cmd_vel` | `geometry_msgs/Twist` | velocity command into the policy |
+| `/go1/cmd_vel` | `geometry_msgs/Twist` | velocity command: publish here |
+| `/go1/policy/cmd_vel` | `geometry_msgs/Twist` | what the policy reads: `cmd_vel`, or zero after `cmd_vel_timeout` (0.5 s) of silence |
 | `/go1/applied_joint_commands` | `isaac_ros_deploy_interfaces/JointCommand` | what the policy asks for, before safety blending |
 | `/go1/policy/joint_commands` | `isaac_ros_deploy_interfaces/JointCommand` | `nodes` runtime: policy output |
 | `/go1/inference_controller/debug_observation`, `…/debug_action` | `std_msgs/Float64MultiArray` | with `publish_debug_topics: true` |

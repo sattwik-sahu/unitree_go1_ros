@@ -1,0 +1,16 @@
+[project]
+name = "go1_sim"
+version = "0.1.0"
+description = "Simulated Unitree Go1 for Isaac Sim that speaks the robot's UDP protocol"
+requires-python = ">=3.10"
+dependencies = ["numpy"]  # plus Isaac Sim, whose python.sh runs this package
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
