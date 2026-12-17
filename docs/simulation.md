@@ -42,7 +42,7 @@ the driver at the simulator:
     ```
 
     The robot stands up and hands over to the policy, exactly as described in the
-    [Isaac ROS Deploy guide](isaac-deploy.md#3-deploy). Then drive it:
+    [Isaac ROS Deploy guide](isaac-deploy.md#4-deploy). Then drive it:
 
     ```bash
     ros2 run go1_tools keyboard_teleop    # or publish /go1/cmd_vel

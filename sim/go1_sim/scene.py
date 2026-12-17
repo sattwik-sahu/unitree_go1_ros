@@ -74,6 +74,7 @@ class Go1:
         return (position.numpy()[0], orientation.numpy()[0], linear.numpy()[0], angular.numpy()[0])
 
     def apply(self, torque: np.ndarray) -> None:
+        """Apply joint torques (Nm, SDK order) for the next physics step."""
         self._robot.set_dof_efforts(torque[None], dof_indices=self._dofs)
 
     def place(self, position, orientation, q, linear=(0, 0, 0), angular=(0, 0, 0), dq=None) -> None:
@@ -86,7 +87,7 @@ class Go1:
 
 
 def build(usd: str, engine: str, physics_dt: float, device: str) -> Articulation:
-    """A fresh stage with the ground, lights and the robot. Returns the robot's articulation."""
+    """Build a fresh stage with the ground, lights and the robot; return its articulation."""
     stage_utils.create_new_stage()
     stage_utils.set_stage_up_axis('Z')
     stage_utils.set_stage_units(meters_per_unit=1.0)

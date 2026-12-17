@@ -77,7 +77,7 @@ _HIGH_CRC_KEY = 0xEDCAB9DE
 
 
 def crc32(data: bytes) -> int:
-    """The SDK's CRC over the first ``len(data) // 4 - 1`` little-endian words of ``data``.
+    """Compute the SDK's CRC over the first ``len(data) // 4 - 1`` little-endian words of ``data``.
 
     Unitree feeds each word to a bitwise CRC-32/MPEG-2 most significant bit first. That is
     the table-driven CRC-32/MPEG-2 of the words' big-endian bytes.
@@ -124,6 +124,7 @@ class Imu:
     rpy: np.ndarray = field(default_factory=lambda: np.zeros(3))  # rad
 
     def pack(self) -> bytes:
+        """Return the IMU block as the SDK lays it out."""
         return _IMU.pack(*self.quaternion, *self.gyroscope, *self.accelerometer, *self.rpy, 30)
 
 
@@ -149,7 +150,7 @@ class LowCmd:
 
     @classmethod
     def passive(cls) -> LowCmd:
-        """What the motors do before any command arrives: nothing."""
+        """Return the command the motors hold before any arrives: none (passive)."""
         zeros = np.zeros(NUM_MOTORS)
         return cls(np.zeros(NUM_MOTORS, dtype=int), zeros.copy(), zeros.copy(), zeros.copy(), zeros.copy(),
                    zeros.copy())

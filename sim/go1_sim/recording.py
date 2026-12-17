@@ -25,21 +25,25 @@ class Recording:
     joints: list[np.ndarray] = field(default_factory=list)
 
     def due(self, t: float) -> bool:
+        """Return True when a sample should be taken at ``t`` (s)."""
         return not self.time or t - self.time[-1] >= 1.0 / self.rate - 1e-9
 
     def add(self, t: float, position, orientation, joints) -> None:
+        """Store one sample."""
         self.time.append(t)
         self.position.append(np.asarray(position, dtype=np.float32))
         self.orientation.append(np.asarray(orientation, dtype=np.float32))
         self.joints.append(np.asarray(joints, dtype=np.float32))
 
     def save(self, path: Path) -> None:
+        """Write the samples to an ``.npz`` file."""
         path.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(path, rate=self.rate, time=np.array(self.time), position=np.array(self.position),
                             orientation=np.array(self.orientation), joints=np.array(self.joints))
 
     @classmethod
     def load(cls, path: Path) -> Recording:
+        """Read a recording written by :meth:`save`."""
         data = np.load(path)
         return cls(rate=float(data['rate']), time=list(data['time']), position=list(data['position']),
                    orientation=list(data['orientation']), joints=list(data['joints']))

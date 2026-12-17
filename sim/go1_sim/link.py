@@ -55,4 +55,5 @@ class Endpoint(Generic[Command]):
                 pass  # the driver went away; it will send again when it is back
 
     def close(self) -> None:
+        """Release the port."""
         self._socket.close()

@@ -49,6 +49,7 @@ class Camera:
         self._op = UsdGeom.Xformable(camera).AddTransformOp()
 
     def follow(self, position: np.ndarray) -> None:
+        """Move the camera after the robot at ``position``."""
         aim = position * np.array([1.0, 1.0, 0.0]) + np.array([0.0, 0.0, 0.25])
         self.target = aim if self.target is None else self.target + self.smoothing * (aim - self.target)
         eye = self.target + self.offset

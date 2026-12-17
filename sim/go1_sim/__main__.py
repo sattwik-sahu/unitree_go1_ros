@@ -38,6 +38,7 @@ def _env_path(name: str) -> Path | None:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Parse the command line."""
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument('--urdf', type=Path, default=_env_path('GO1_SIM_URDF'),
                         required=_env_path('GO1_SIM_URDF') is None,
@@ -72,6 +73,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> None:
+    """Start Isaac Sim, build the scene, then run the robot or render a recording."""
     args = parse_args(argv)
     handler = logging.StreamHandler()
     handler.setFormatter(logging.Formatter('[go1_sim] %(levelname)s %(message)s'))

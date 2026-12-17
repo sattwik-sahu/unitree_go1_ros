@@ -9,6 +9,7 @@ command then stands the robot up and hands it to the policy.
     This is **low-level control**: the policy commands every motor directly, and nothing
     in the Go1 catches it if the policy misbehaves.
 
+    0. Run it on the [simulated Go1](simulation.md) first: same images, same files.
     1. **Every new policy, and every change to a policy or to `params.policy.yaml`, runs first
        with the robot hanging in a harness**, feet just clear of the ground.
        Watch the legs: smooth stepping, no shaking, no joint slamming into a limit.
@@ -131,7 +132,19 @@ because Isaac ROS Deploy reorders by name.
 
 Every parameter, what it does and which ones to change for a new policy: [Policy parameters](policy-params.md).
 
-## 3. Deploy
+## 3. Test on the simulated Go1
+
+Run the same command against the [simulator](simulation.md). Nothing in your policy or
+config changes, only the target:
+
+```bash
+GO1_ROBOT_IP=127.0.0.1 LEAPP_POLICY_PATH=./config/policies/bare_2950 \
+  docker compose --profile sim --profile policy up
+```
+
+Drive it with `cmd_vel` as in step 4. When it walks well, go on.
+
+## 4. Deploy
 
 **Before you start:** robot **lying down**, legs folded. Power it on and put it in low-level mode with the
 remote: <kbd>L2</kbd>+<kbd>A</kbd> → <kbd>L2</kbd>+<kbd>B</kbd> → <kbd>L1</kbd>+<kbd>L2</kbd>+<kbd>START</kbd>.
@@ -205,9 +218,9 @@ Partial blend helps on the first harness runs: the policy's targets are mixed wi
 
 ### Without a robot
 
-Set `GO1_MOCK_HARDWARE=true` to run the whole sequence on simulated hardware. It checks that the
-bundle loads, the TensorRT engine builds and the hand-over works. The mock hardware echoes commands
-and has no physics, so it does not test walking.
+To test walking, use the [simulator](simulation.md) (step 3). For a quick check without a GPU
+simulator, `GO1_MOCK_HARDWARE=true` runs the whole sequence on mock hardware: the bundle loads,
+the TensorRT engine builds and the hand-over works. Mock hardware echoes commands and has no physics.
 
 ```bash
 GO1_MOCK_HARDWARE=true LEAPP_POLICY_PATH=./config/policies/payload_3800 \
@@ -221,11 +234,11 @@ GO1_MOCK_HARDWARE=true LEAPP_POLICY_PATH=./config/policies/payload_3800 \
 | `No joint_states` | robot off, not wired, or not in low-level mode | nothing moved; fix and restart |
 | `Timed out ... waiting for: inference_controller` | the bundle failed to load | read the controller manager errors above it (wrong path, bad YAML, GPU) |
 | `expected exactly one LEAPP bundle YAML` | `LEAPP_POLICY_PATH` points at a folder of exports | point it at **one** export folder |
-| `Stand-up FAILED` | stand_controller couldn't move | the robot is released to damping |
+| `Stand-up FAILED` | the legs did not reach the standing pose (blocked, or the driver dropped to damping) | the robot is released to damping; read the driver errors above it |
 | `SAFETY TRIPPED` | joint speeds left the allowed range; `freeze_controller` holds the joints | `policy stop`, then `stand down`; retest **in the harness** |
 | `legs are in DAMPING` | no controller commands the joints | the robot sags; `stand up` if needed |
 | build: `Failed to fetch` / `Some index files failed to download` | a package index did not download (slow or flaky mirror) | build again: finished steps are cached |
-| build: `no space left on device` | the image needs ~30 GB free while building | free disk where Docker keeps its data (`docker info`, *Docker Root Dir*) |
+| build: `no space left on device` | the image needs ~35 GB free while building | free disk where Docker keeps its data (`docker info`, *Docker Root Dir*) |
 
 !!! note "`safety_controller` is not a safety system"
     NVIDIA describes it as a convenience, not a functional-safety component.

@@ -78,6 +78,7 @@ class Simulator:
         self._velocity = self.go1.trunk()[2]
 
     def run(self, duration: float | None, report_every: float = 10.0) -> None:
+        """Step in real time until ``duration`` (s) passes or the process is stopped."""
         # Isaac Sim keeps millions of Python objects alive. A full garbage collection
         # walks all of them and stalls the loop for ~0.4 s, longer than the driver
         # waits for a state. Freezing them takes them out of every later collection.
@@ -106,6 +107,7 @@ class Simulator:
                 next_report += report_every
 
     def step(self, now: float) -> None:
+        """Read the newest command, apply motor torques, step physics, send the state."""
         if self.low.poll():
             self._last_command = now
             self._select('low')
@@ -168,6 +170,7 @@ class Simulator:
         return command
 
     def report(self, elapsed: float) -> None:
+        """Log rate, timing and command counters."""
         ms = np.array(self.stats.step_ms or [0.0])
         position, *_ = self.go1.trunk()
         log.info('t=%5.0fs level=%-4s steps=%d late=%d step=%.2fms p99=%.2fms cmds low=%d high=%d '
