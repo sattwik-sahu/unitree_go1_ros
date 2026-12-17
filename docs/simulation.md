@@ -123,7 +123,7 @@ GO1_SIM_ARGS="--record /output/run.npz" docker compose --profile sim --profile p
 docker compose --profile sim run --rm go1_sim render /output/run.npz --out /output/run.mp4
 ```
 
-Rendering is slower than real time (about 3 s per second of motion on an RTX A4500).
+Rendering runs about as fast as real time, after the ~25 s start.
 `--captions FILE` overlays text: one `<unix time> <caption>` per line.
 
 ## Options

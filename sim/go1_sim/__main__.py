@@ -129,7 +129,7 @@ def main(argv: list[str] | None = None) -> None:
         from go1_sim.render import render
 
         go1 = scene.Go1(articulation, 0.0, 0.0)
-        render(go1, Recording.load(args.recording), args.out, tuple(args.size), args.captions)
+        render(app, go1, Recording.load(args.recording), args.out, tuple(args.size), args.captions)
         log.info('Wrote %s', args.out)
     app.close()
 

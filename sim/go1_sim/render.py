@@ -6,7 +6,6 @@ from pathlib import Path
 import shutil
 import subprocess
 
-from isaacsim.core.simulation_manager import SimulationManager
 import numpy as np
 import omni.replicator.core as rep
 from pxr import Gf, UsdGeom
@@ -57,7 +56,8 @@ class Camera:
         self._op.Set(view.GetInverse())
 
 
-def render(go1: Go1, recording: Recording, out: Path, size: tuple[int, int], captions: Path | None) -> None:
+def render(app, go1: Go1, recording: Recording, out: Path, size: tuple[int, int], captions: Path | None) -> None:
+    """Replay ``recording`` in front of a chase camera and encode it to ``out``."""
     if not shutil.which('ffmpeg'):
         raise SystemExit('ffmpeg is needed to encode the video.')
     camera = Camera()
@@ -75,12 +75,18 @@ def render(go1: Go1, recording: Recording, out: Path, size: tuple[int, int], cap
     encode += ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', str(out)]
     ffmpeg = subprocess.Popen(encode, stdin=subprocess.PIPE)
 
-    for i in range(len(recording)):
-        position = recording.position[i]
-        go1.place(position, recording.orientation[i], recording.joints[i])
-        SimulationManager.step()
-        camera.follow(position)
-        rep.orchestrator.step(rt_subframes=2 if i == 0 else 1, pause_timeline=False)
+    # The annotator delivers a frame one app update late, so pose i is written
+    # after update i + 1. The pose is set directly; physics is not stepped.
+    for _ in range(4):  # warm up the renderer
+        app.update()
+    for i in range(len(recording) + 1):
+        if i < len(recording):
+            position = recording.position[i]
+            go1.place(position, recording.orientation[i], recording.joints[i])
+            camera.follow(position)
+        app.update()
+        if i == 0:
+            continue
         frame = np.asarray(rgb.get_data())[..., :3]
         ffmpeg.stdin.write(np.ascontiguousarray(frame, dtype=np.uint8).tobytes())
     ffmpeg.stdin.close()
