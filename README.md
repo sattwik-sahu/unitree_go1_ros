@@ -85,11 +85,24 @@ ros2 topic pub --once /go1/position_controller/commands std_msgs/msg/Float64Mult
 
 See [Controllers](https://sattwik-sahu.github.io/unitree_go1_ros/controllers/) for velocity/torque control and custom gains, and [Sensors](https://sattwik-sahu.github.io/unitree_go1_ros/sensors/) for what IMU, foot sensors etc. report.
 
+## Isaac Lab / Isaac Sim policies
+
+Deploy a policy exported with [LEAPP](https://nvidia-isaac.github.io/leapp/) through [Isaac ROS Deploy](https://nvidia-isaac-ros.github.io/repositories_and_packages/isaac_ros_deploy/index.html), either as a ros2_control controller (default) or as ROS 2 nodes (`GO1_POLICY_RUNTIME=nodes`). It needs an NVIDIA GPU (Ampere+) and runs on ROS 2 Lyrical in its own image.
+
+```bash
+# robot lying damped, in low-level mode (L1+L2+START). FIRST RUNS: robot in a harness!
+LEAPP_POLICY_PATH=./config/policies/<leapp_export> docker compose --profile policy up
+# -> stands up, waits 5 s, policy takes over: drive with /go1/cmd_vel
+```
+
+`config/policies/` is git-ignored. See the [Isaac ROS Deploy guide](https://sattwik-sahu.github.io/unitree_go1_ros/isaac-deploy/).
+
 ## Configuration
 
 | What | Where |
 |---|---|
 | Robot IP, ports, limits | `config/params.high.yaml`, `config/params.low.yaml` |
+| Isaac policy controllers (rate, gains, safety) | `config/params.policy.yaml` |
 | Domain ID, middleware (Fast DDS / Cyclone / Zenoh) | `.env` (see `.env.example`) |
 
 ## Packages
@@ -99,6 +112,7 @@ See [Controllers](https://sattwik-sahu.github.io/unitree_go1_ros/controllers/) f
 | `go1_driver` | high-level node, low-level ros2_control hardware plugin |
 | `go1_description` | URDF/xacro + meshes (shared by both modes) |
 | `go1_bringup` | launch files, `stand` command |
+| `go1_isaac_deploy` | Isaac Lab / Isaac Sim policies via Isaac ROS Deploy |
 | `go1_tools` | keyboard teleop, Foxglove bridge + layout (dev only) |
 
 ## Acknowledgements

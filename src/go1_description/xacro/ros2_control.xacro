@@ -5,7 +5,7 @@
 
   Per joint:   command  position, velocity, effort, kp, kd
                state    position, velocity, effort
-  Sensors:     imu_sensor (orientation / angular_velocity / linear_acceleration)
+  Sensors:     imu (orientation / angular_velocity / linear_acceleration)
                FR_foot ... RL_foot (force.z, raw foot-pad reading)
 
   use_mock_hardware:=true swaps the real robot for mock_components/GenericSystem,
@@ -65,7 +65,7 @@
                     <param name="effort_max">20.0</param>
                     <param name="connect_timeout">2.0</param>
                     <param name="state_timeout">0.1</param>
-                    <param name="imu_sensor">imu_sensor</param>
+                    <param name="imu_sensor">imu</param>
                 </xacro:unless>
             </hardware>
 
@@ -74,7 +74,8 @@
             <xacro:go1_ros2_leg prefix="RR"/>
             <xacro:go1_ros2_leg prefix="RL"/>
 
-            <sensor name="imu_sensor">
+            <!-- named "imu": Isaac ROS Deploy reads imu/orientation.* and imu/angular_velocity.* -->
+            <sensor name="imu">
                 <state_interface name="orientation.x"><param name="initial_value">0.0</param></state_interface>
                 <state_interface name="orientation.y"><param name="initial_value">0.0</param></state_interface>
                 <state_interface name="orientation.z"><param name="initial_value">0.0</param></state_interface>

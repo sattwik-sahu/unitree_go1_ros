@@ -19,7 +19,7 @@
     "COLCON_DEFAULTS_FILE": "/ros2_ws/.devcontainer/colcon-defaults.yaml"
   },
 
-  "postCreateCommand": "sudo apt-get update && rosdep install --from-paths src --ignore-src -y",
+  "postCreateCommand": "sudo apt-get update && rosdep install --from-paths src --ignore-src -y --skip-keys \"$ISAAC_ROSDEP_KEYS\"",
 
   "customizations": {
     "vscode": {

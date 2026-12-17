@@ -14,6 +14,7 @@ nav = [
   { "Low-level control" = "low-level.md" },
   { "Controllers" = "controllers.md" },
   { "Sensors" = "sensors.md" },
+  { "Isaac ROS Deploy" = "isaac-deploy.md" },
   { "Teleop & Foxglove" = "tools.md" },
   { "Deploy on the robot" = "deploy.md" },
   { "Troubleshooting" = "troubleshooting.md" },

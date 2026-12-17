@@ -80,7 +80,7 @@ Go1LowLevelHardware::CallbackReturn Go1LowLevelHardware::on_init(
     effort_max_ = std::stod(param("effort_max", "20.0"));
     connect_timeout_ = std::stod(param("connect_timeout", "2.0"));
     state_timeout_ = std::stod(param("state_timeout", "0.1"));
-    imu_sensor_ = param("imu_sensor", "imu_sensor");
+    imu_sensor_ = param("imu_sensor", "imu");
   } catch (const std::exception & e) {
     RCLCPP_FATAL(get_logger(), "Invalid hardware parameter: %s", e.what());
     return CallbackReturn::ERROR;

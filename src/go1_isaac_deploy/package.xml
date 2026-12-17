@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>go1_isaac_deploy</name>
+  <version>0.0.0</version>
+  <description>Run Isaac Lab / Isaac Sim policies (LEAPP bundles) on the Go1 with Isaac ROS Deploy, as a ros2_control controller or as ROS 2 nodes</description>
+  <maintainer email="sahusattwik@gmail.com">Sattwik Sahu</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>go1_bringup</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
+  <!-- Isaac ROS Deploy (ROS 2 Lyrical, NVIDIA apt repo; see docker/Dockerfile target "isaac") -->
+  <exec_depend>isaac_ros_deploy_ros2_control</exec_depend>
+  <exec_depend>isaac_ros_deploy_bringup</exec_depend>
+  <exec_depend>isaac_ros_deploy_converters</exec_depend>
+  <exec_depend>isaac_ros_deploy_interfaces</exec_depend>
+  <exec_depend>isaac_ros_triton</exec_depend>
+
+  <!-- policy script -->
+  <exec_depend>controller_manager_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

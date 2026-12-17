@@ -54,7 +54,7 @@ Each motor runs `tau = kp·(q* − q) + kd·(dq* − dq) + tau_ff`.
 | command | `position` (q\*), `velocity` (dq\*), `effort` (tau_ff), `kp`, `kd` |
 | state | `position`, `velocity`, `effort` |
 
-Sensors: `imu_sensor` (orientation, angular velocity, acceleration) and `FR_foot` … `RL_foot` (`force.z`, raw).
+Sensors: `imu` (orientation, angular velocity, acceleration) and `FR_foot` … `RL_foot` (`force.z`, raw).
 
 **Unclaimed commands fall back to safe defaults:**
 

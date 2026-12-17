@@ -20,9 +20,13 @@ from rclpy.utilities import remove_ros_args
 from trajectory_msgs.msg import JointTrajectoryPoint
 
 CONTROLLER = 'stand_controller'
-# Streaming controllers from params.low.yaml: released whenever `stand` takes over
+# Streaming controllers from params.low.yaml, and the Isaac policy chain from
+# params.policy.yaml: released whenever `stand` takes over. Ones that are not
+# loaded are skipped (BEST_EFFORT).
 OTHERS = ['position_controller', 'velocity_controller', 'effort_controller',
-          'kp_controller', 'kd_controller']
+          'kp_controller', 'kd_controller',
+          'inference_controller', 'policy_command_controller', 'safety_controller',
+          'joint_command_broadcaster', 'freeze_controller']
 JOINTS = [f'{leg}_{part}_joint'
           for leg in ('FR', 'FL', 'RR', 'RL')
           for part in ('hip', 'thigh', 'calf')]

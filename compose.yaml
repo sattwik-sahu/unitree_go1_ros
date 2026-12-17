@@ -2,6 +2,8 @@
 #
 #   docker compose --profile high up          # high level (sport mode)
 #   docker compose --profile low up           # low level (ros2_control)
+#   LEAPP_POLICY_PATH=./config/policies/<export> docker compose --profile policy up
+#                                             # low level + Isaac policy (Isaac ROS Deploy, GPU)
 #   docker compose --profile high --profile zenoh up   # + Zenoh router
 #
 # Settings come from your shell or a .env file next to this one
@@ -54,6 +56,50 @@ services:
     command: >
       ros2 launch go1_bringup go1_low.launch.py
       params_file:=/ros2_ws/config/params.yaml
+      namespace:=${GO1_NAMESPACE:-go1}
+
+  # Low level + an Isaac Lab / Isaac Sim policy (Isaac ROS Deploy, ROS 2 Lyrical, GPU).
+  #   LEAPP_POLICY_PATH=./config/policies/<export> docker compose --profile policy up
+  # The robot stands up, holds GO1_STAND_HOLD s, then the policy takes over.
+  go1_policy:
+    <<: *go1-control
+    image: go1_control:isaac
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: isaac
+    profiles:
+      - policy
+    volumes:
+      - ${GO1_LOW_PARAMS:-./config/params.low.yaml}:/ros2_ws/config/params.yaml:ro
+      - ${GO1_POLICY_PARAMS:-./config/params.policy.yaml}:/ros2_ws/config/params.policy.yaml:ro
+      # The LEAPP export folder (bundle YAML + ONNX + safetensors)
+      - type: bind
+        source: ${LEAPP_POLICY_PATH:-./config/policies}
+        target: /ros2_ws/policy
+        read_only: true
+        bind:
+          create_host_path: false
+    cap_add:
+      - SYS_NICE
+    ulimits:
+      rtprio: 99
+      memlock: -1
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: >
+      ros2 launch go1_isaac_deploy go1_policy.launch.py
+      params_file:=/ros2_ws/config/params.yaml
+      policy_params_file:=/ros2_ws/config/params.policy.yaml
+      policy:=/ros2_ws/policy
+      runtime:=${GO1_POLICY_RUNTIME:-ros2_control}
+      autostart:=${GO1_POLICY_AUTOSTART:-true}
+      stand_hold:=${GO1_STAND_HOLD:-5}
       namespace:=${GO1_NAMESPACE:-go1}
 
   # rmw_zenoh needs one router per machine. Skip it if one already runs.
