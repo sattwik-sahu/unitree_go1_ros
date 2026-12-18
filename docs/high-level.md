@@ -8,6 +8,11 @@ Send body velocities; Unitree's onboard controller walks and balances.
 odometry, and the robot stops when `cmd_vel` goes quiet. The mock integrates the command; the real
 robot walks.*
 
+<video src="assets/demos/high_level_real.mp4" controls muted loop playsinline width="320"></video>
+
+*Real Go1 driven with `cmd_vel` from the laptop: it walks forward, turns and walks back. Foxglove on
+the laptop draws `base_link` moving against `odom` as the robot walks. The orange strap is a safety line.*
+
 ## Run
 
 === "Docker (robot)"

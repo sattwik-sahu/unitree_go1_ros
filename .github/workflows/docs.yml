@@ -26,7 +26,8 @@ jobs:
     name: Docs build (strict)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7  # no LFS needed: docs only
+      - uses: actions/checkout@v7
+      - run: git lfs pull --include "docs/**"  # demo videos only, not meshes or raw footage
       - uses: actions/setup-python@v6
         with:
           python-version: 3.x
