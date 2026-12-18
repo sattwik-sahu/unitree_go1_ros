@@ -6,7 +6,7 @@ repo_url = "https://github.com/sattwik-sahu/unitree_go1_ros"
 repo_name = "sattwik-sahu/unitree_go1_ros"
 edit_uri = "edit/main/docs/"
 docs_dir = "docs"
-extra_css = ["stylesheets/catppuccin.css"]
+extra_css = ["stylesheets/rose-pine.css"]
 nav = [
   { "Home" = "index.md" },
   { "Get started" = [
@@ -43,7 +43,7 @@ features = [
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
-scheme = "latte"
+scheme = "rose-pine-dawn"
 primary = "custom"
 accent = "custom"
 toggle.icon = "lucide/moon"
@@ -51,7 +51,7 @@ toggle.name = "Switch to dark mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
-scheme = "macchiato"
+scheme = "rose-pine-moon"
 primary = "custom"
 accent = "custom"
 toggle.icon = "lucide/sun"
