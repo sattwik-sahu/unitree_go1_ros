@@ -2,11 +2,18 @@ name: CI
 
 # Required checks for pull requests into main. The Isaac images (policy, sim)
 # are too large for hosted runners and are not built here.
+# Docs-only changes skip this workflow; docs.yml checks them.
 on:
   pull_request:
     branches: [main]
+    paths-ignore: &docs
+      - "docs/**"
+      - "zensical.toml"
+      - "**/*.md"
+      - ".github/workflows/docs.yml"
   push:
     branches: [main]
+    paths-ignore: *docs
   workflow_dispatch:
 
 concurrency:

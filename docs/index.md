@@ -1,5 +1,12 @@
 # Unitree Go1 ROS 2
 
+[![CI](https://github.com/sattwik-sahu/unitree_go1_ros/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sattwik-sahu/unitree_go1_ros/actions/workflows/ci.yml)
+[![Docs](https://github.com/sattwik-sahu/unitree_go1_ros/actions/workflows/docs.yml/badge.svg?branch=main)](https://sattwik-sahu.github.io/unitree_go1_ros/)
+[![ROS 2 Jazzy](https://img.shields.io/badge/ROS_2-Jazzy-22314E?logo=ros)](https://docs.ros.org/en/jazzy/)
+[![Isaac ROS Lyrical](https://img.shields.io/badge/policy-ROS_2_Lyrical-76B900?logo=nvidia)](isaac-deploy.md)
+[![Ubuntu 24.04](https://img.shields.io/badge/Ubuntu-24.04-E95420?logo=ubuntu&logoColor=white)](compatibility.md)
+[![Docker](https://img.shields.io/badge/runs_in-Docker-2496ED?logo=docker&logoColor=white)](https://github.com/sattwik-sahu/unitree_go1_ros/blob/main/compose.yaml)
+
 ROS 2 **Jazzy** driver for the Unitree Go1, in Docker.
 
 | Mode | What you send | Who balances | Use it for |
