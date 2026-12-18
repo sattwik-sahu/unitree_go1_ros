@@ -1,8 +1,15 @@
 # Unitree Go1 ROS 2
 
+[![CI](https://github.com/sattwik-sahu/unitree_go1_ros/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sattwik-sahu/unitree_go1_ros/actions/workflows/ci.yml)
+[![Docs](https://github.com/sattwik-sahu/unitree_go1_ros/actions/workflows/docs.yml/badge.svg?branch=main)](https://sattwik-sahu.github.io/unitree_go1_ros/)
+[![ROS 2 Jazzy](https://img.shields.io/badge/ROS_2-Jazzy-22314E?logo=ros)](https://docs.ros.org/en/jazzy/)
+[![Isaac ROS Lyrical](https://img.shields.io/badge/policy-ROS_2_Lyrical-76B900?logo=nvidia)](https://sattwik-sahu.github.io/unitree_go1_ros/isaac-deploy/)
+[![Ubuntu 24.04](https://img.shields.io/badge/Ubuntu-24.04-E95420?logo=ubuntu&logoColor=white)](https://sattwik-sahu.github.io/unitree_go1_ros/compatibility/)
+[![Docker](https://img.shields.io/badge/runs_in-Docker-2496ED?logo=docker&logoColor=white)](compose.yaml)
+
 ROS 2 **Jazzy** driver for the Unitree Go1, in Docker, with **high-level** (`cmd_vel`) and **low-level** (ros2_control, per-joint) control.
 
-📖 **Docs: <https://sattwik-sahu.github.io/unitree_go1_ros/>**
+📖 **Docs: <https://sattwik-sahu.github.io/unitree_go1_ros/>** · [Compatibility](https://sattwik-sahu.github.io/unitree_go1_ros/compatibility/)
 
 ## Quick start
 

@@ -9,6 +9,7 @@ docs_dir = "docs"
 extra_css = ["stylesheets/rose-pine.css"]
 nav = [
   { "Home" = "index.md" },
+  { "Compatibility" = "compatibility.md" },
   { "Get started" = [
     { "Setup" = "setup.md" },
     { "Run on the robot" = "deploy.md" },
