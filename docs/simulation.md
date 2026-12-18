@@ -4,7 +4,7 @@ Try high-level, low-level or a policy on a **simulated Go1 in Isaac Sim** before
 The robot's driver, controllers and Isaac ROS Deploy run **unchanged**. The simulator answers on
 the Go1's UDP ports, so it stands in for the robot, and only the robot's IP address changes.
 
-<video src="../assets/demos/sim_policy.mp4" controls muted loop playsinline width="540"></video>
+<video src="assets/demos/sim_policy.mp4" controls muted loop playsinline width="540"></video>
 
 *An Isaac Lab policy (`ros2_control` runtime) driven by `cmd_vel` in the simulator: forward, turn,
 sideways, turn in place, backward, stop.*
