@@ -9,7 +9,7 @@ Joint-level control with **ros2_control** at 500 Hz. You command every motor; no
 !!! danger "Read this first"
     - **Hang the robot up** (or let it lie down) for your first runs.
     - Keep the **remote in hand**. Unitree's power limit (`PowerProtect`) is on at level 1 (10 %).
-    - Untested on hardware so far. Treat every first run as an experiment.
+    - Tested on a real Go1 (videos below), but treat every first run as an experiment.
 
 ## 1. Put the robot in low-level mode
 
@@ -49,6 +49,12 @@ ros2 run go1_bringup stand down   # lie down, then back to damping
 ros2 run go1_bringup stand damp   # release every controller: go soft now
 ```
 
+<video src="assets/demos/low_level_real_stand-up-down.mp4" controls muted loop playsinline width="320"></video>
+
+*Real Go1: `stand down` folds the legs and lowers the body to the floor, then `stand up` raises it
+again. Foxglove on the laptop shows the robot model following the real joints. The wait between the
+two commands is cut out.*
+
 ## Hardware interfaces
 
 Each motor runs `tau = kp·(q* − q) + kd·(dq* − dq) + tau_ff`.
@@ -76,6 +82,12 @@ When a controller stops, its commands are cleared: those joints fall back to dam
 ## Send commands
 
 See [Controllers](controllers.md): activate position, velocity, effort or trajectory control.
+
+<video src="assets/demos/low_level_real_joint-control.mp4" controls muted loop playsinline width="320"></video>
+
+*Real Go1 hung from a strap, with its feet off the ground, while ros2_control moves its joints.
+Hang the robot like this when you try a new controller or new gains: a bad command then only
+swings a leg. A short stretch where the camera turned away is cut out.*
 
 ## Safety behaviour
 

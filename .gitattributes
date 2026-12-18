@@ -1,3 +1,5 @@
 # Robot meshes are large binaries: store them in Git LFS
 *.dae filter=lfs diff=lfs merge=lfs -text
 *.stl filter=lfs diff=lfs merge=lfs -text
+# Videos: raw recordings and the trimmed docs copies
+*.mp4 filter=lfs diff=lfs merge=lfs -text

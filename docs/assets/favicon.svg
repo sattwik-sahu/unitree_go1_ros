@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    .bg { fill: #286983 } .paw { fill: #faf4ed }
+    @media (prefers-color-scheme: dark) { .bg { fill: #c4a7e7 } .paw { fill: #232136 } }
+  </style>
+  <rect class="bg" width="64" height="64" rx="16"/>
+  <path class="paw" d="M32 31c-7 0-14 8-14 15 0 5 4 7 8 6 3-1 4-2 6-2s3 1 6 2c4 1 8-1 8-6 0-7-7-15-14-15z"/>
+  <ellipse class="paw" cx="17" cy="27" rx="5" ry="6.5" transform="rotate(-20 17 27)"/>
+  <ellipse class="paw" cx="26" cy="17" rx="5" ry="7"/>
+  <ellipse class="paw" cx="38" cy="17" rx="5" ry="7"/>
+  <ellipse class="paw" cx="47" cy="27" rx="5" ry="6.5" transform="rotate(20 47 27)"/>
+</svg>
