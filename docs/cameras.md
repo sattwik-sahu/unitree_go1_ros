@@ -26,11 +26,12 @@ Turn the robot on, wait two minutes, then:
 docker compose run --rm camera_setup
 ```
 
-1. **Install** puts a small helper program on the internal computers. Leave the password empty
-   unless somebody changed it.
-2. **Test** shows the frame rate of each camera and saves a picture of each in `camera_check/`.
-   Two pictures mixed up? Select one of them in the table, press `s` and test again.
-3. Turn cameras on or off with `enter`. Your choice is saved in `.env` as `GO1_CAMERAS`.
+1. Press **Install**. This puts a small helper program on the internal computers. Leave the
+   password empty unless somebody changed it.
+2. Move through the table with the arrow keys. The selected camera shows live on the right, right
+   in the terminal. A bigger window gives a sharper picture.
+3. Two cameras mixed up? Select one of them and press `s`.
+4. Turn cameras on or off with `enter`. Your choice is saved in `.env` as `GO1_CAMERAS`.
 
 Moving from the workstation to the board on the robot? Nothing to repeat on the robot: the helper
 sends the video to whichever computer asks. Only set `GO1_CAMERAS` there.
@@ -65,10 +66,9 @@ ros2 topic hz /go1/camera/face/left/image_raw
 
 Without Docker: `ros2 launch go1_cameras cameras.launch.py cameras:=face,chin`.
 
-!!! warning "Obstacle avoidance"
-    Each camera can be read by one program only. When you use a camera, the helper stops the Unitree
-    program that reads it, so Unitree's own obstacle avoidance no longer sees through that camera
-    **until the robot restarts**. Cameras you don't use are left alone.
+!!! note
+    Only one program can read a camera. Using one, also in the setup screen, stops the Unitree
+    program that reads it (obstacle avoidance) until the robot restarts.
 
 ## Settings
 
@@ -115,7 +115,9 @@ In the setup screen:
 |---|---|
 | `offline` | Robot on for two minutes? Cable in? Can you `ping 192.168.123.13`? |
 | `not installed` | Press **Install** |
-| `no picture` | Read the line below the table: it names the reason. Restart the robot and test again. If `/dev/video...` does not exist, the camera itself is not detected: check its cable |
+
+Instead of a picture, the right side names the reason. `/dev/video... does not exist` means that the
+internal computer does not detect the camera: restart the robot, then check the camera's cable.
 
 When running, the driver's log says what is wrong with each camera (`docker compose logs go1_cameras`).
 

@@ -3,11 +3,10 @@
 import json
 import os
 import re
-import shutil
+import select
 import shlex
 import socket
 import subprocess
-import tempfile
 import time
 from pathlib import Path
 
@@ -20,6 +19,10 @@ USER = os.environ.get('GO1_INTERNAL_USER', 'unitree')
 CAMERAS = ('face', 'chin', 'left', 'right', 'belly')
 AGENT_PORT = 9210
 VIDEO_PORT = 9301  # not the driver's 9201-9205, so a running driver does not get in the way
+EYE = 464 / 400  # width / height of one eye
+RECEIVE = ['buffer-size=4194304',
+           'caps=application/x-rtp,media=video,clock-rate=90000,encoding-name=H264,payload=96',
+           '!', 'rtph264depay', '!', 'h264parse', '!', 'avdec_h264', '!', 'videoconvert']
 FILES = Path(__file__).resolve().parent.parent / 'internal'
 FOLDER = '/usr/local/lib/go1-cameras'
 UNIT = '/etc/systemd/system/go1-cameras.service'
@@ -149,42 +152,55 @@ class InternalComputer:
                  f'rm -rf {FOLDER} {UNIT} {CONFIG}; systemctl daemon-reload', root=True)
 
 
-def test_camera(host, name, folder, seconds=6.0):
-    """Stream ``name`` for a moment; save a picture in ``folder``; return frames per second."""
+def explain(reply):
+    """Say in a few words why there is no picture, from the agent's last reply."""
+    if reply is None:
+        return 'no answer'
+    _, state, text = reply.split(' ', 2)
+    return {'streaming': 'sending, but nothing arrives. Firewall?',
+            'starting': 'starting...'}.get(state, text)
+
+
+def watch(host, name, width, height, stopped):
+    """Yield live pictures of the left eye as RGB bytes, or a text while there are none.
+
+    ``width`` must be a multiple of 4 (GStreamer pads the rows otherwise).
+    """
     port = VIDEO_PORT + CAMERAS.index(name)
-    with tempfile.TemporaryDirectory() as frames:
-        receiver = subprocess.Popen([
-            'gst-launch-1.0', '-q', 'udpsrc', f'port={port}', 'buffer-size=4194304',
-            'caps=application/x-rtp,media=video,clock-rate=90000,encoding-name=H264,payload=96',
-            '!', 'rtph264depay', '!', 'h264parse', '!', 'avdec_h264', '!', 'videoconvert',
-            '!', 'jpegenc', '!', 'multifilesink', f'location={frames}/%05d.jpg',
-        ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        reply = None
-        try:
-            deadline = time.monotonic() + 20.0  # the first start may have to stop Unitree's program
-            first = None
-            while time.monotonic() < deadline and (first is None or
-                                                   time.monotonic() - first < seconds):
-                reply = ask_agent(host, f'START {name} {port} 1856 800 15 6000', 5.0) or reply
-                if first is None and any(Path(frames).iterdir()):
-                    first = time.monotonic()
-                time.sleep(0.5)
-        finally:
-            ask_agent(host, f'STOP {name} {port}')
-            receiver.terminate()
-            receiver.wait()
-        pictures = sorted(Path(frames).iterdir())
-        if len(pictures) < 3:
-            raise SetupError(f'{name}: ' + {
-                'streaming': 'sending, but nothing arrives. Firewall?',
-            }.get(reply.split()[1], reply.split(' ', 2)[2]) if reply else f'{name}: no answer')
-        span = pictures[-1].stat().st_mtime - pictures[0].stat().st_mtime
-        folder.mkdir(exist_ok=True)
-        shutil.copyfile(pictures[-2], folder / f'{name}.jpg')  # the last one may be incomplete
-        owner = folder.parent.stat()
-        for path in (folder, folder / f'{name}.jpg'):
-            os.chown(path, owner.st_uid, owner.st_gid)
-        return (len(pictures) - 1) / max(span, 0.001)
+    receiver = subprocess.Popen([
+        'gst-launch-1.0', '-q', 'udpsrc', f'port={port}', *RECEIVE,
+        '!', 'videocrop', 'left=464',  # the left eye is the right half of the picture
+        '!', 'videoscale', '!', f'video/x-raw,format=RGB,width={width},height={height}',
+        '!', 'fdsink', 'fd=1', 'sync=false',
+    ], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    pipe = receiver.stdout.fileno()
+    size = width * height * 3
+    data = b''
+    asked = seen = 0.0
+    reply = None
+    try:
+        while not stopped():
+            now = time.monotonic()
+            if now - asked > 1.0:
+                asked = now
+                reply = ask_agent(host, f'START {name} {port} 928 400 10 1500', 0.3) or reply
+                if now - seen > 2.0:
+                    yield explain(reply) if reply else 'starting...'
+            if select.select([pipe], [], [], 0.2)[0]:
+                chunk = os.read(pipe, 1 << 20)
+                if not chunk:
+                    yield 'video decoder stopped'
+                    return
+                data += chunk
+                if len(data) >= size:
+                    whole = len(data) // size * size
+                    yield data[whole - size:whole]  # the newest one
+                    data = data[whole:]
+                    seen = time.monotonic()
+    finally:
+        ask_agent(host, f'STOP {name} {port}', 3.0)
+        receiver.kill()
+        receiver.wait()
 
 
 def saved_cameras(repo):

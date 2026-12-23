@@ -114,11 +114,13 @@ def encoder(fps, kbps):
 
 
 def pipeline(device, host, port, width, height, fps, kbps):
-    """Build the gst-launch command line. The device 'test' gives a moving test picture."""
-    if device == 'test':
-        source = ('videotestsrc is-live=true pattern=smpte ! '
+    """Build the gst-launch command line. The device 'test' gives a test picture;
+    'test:ball' and so on choose a videotestsrc pattern."""
+    if device.startswith('test'):
+        source = ('videotestsrc is-live=true pattern=%s ! '
                   'video/x-raw,width=%d,height=%d,framerate=30/1 ! '
-                  'videorate drop-only=true max-rate=%d' % (width, height, fps))
+                  'videorate drop-only=true max-rate=%d'
+                  % (device[5:] or 'smpte', width, height, fps))
     else:
         source = ('v4l2src device=%s ! image/jpeg,width=%d,height=%d ! '
                   'videorate drop-only=true max-rate=%d ! jpegdec'
@@ -149,7 +151,7 @@ class Stream:
         if self.client not in (None, client):
             return 'busy', 'already streaming to %s:%d' % self.client
         self.lease = now + LEASE
-        if self.device != 'test' and not os.path.exists(self.device):
+        if not self.device.startswith('test') and not os.path.exists(self.device):
             return 'error', '%s does not exist on the robot' % self.device
         if self.client is None or self.settings != settings:
             self.stop()
@@ -163,7 +165,7 @@ class Stream:
         return 'error', 'the stream stopped; see: journalctl -u go1-cameras'
 
     def start(self):
-        if self.device != 'test':
+        if not self.device.startswith('test'):
             free(self.device)
         command = pipeline(self.device, self.client[0], self.client[1], *self.settings)
         print('%s: %s' % (self.name, ' '.join(command)), flush=True)

@@ -163,10 +163,10 @@ services:
       - setup
     network_mode: host
     volumes:
-      - .:/repo  # saves your choice in .env and test pictures in camera_check/
+      - .:/repo  # saves your choice in .env
     environment:
       TERM: xterm-256color
-      COLORTERM: truecolor
+      COLORTERM: "${COLORTERM:-}"  # full colour if your terminal has it
 
   # Simulated Go1 in Isaac Sim, on the robot's UDP ports (GPU). Run it with the
   # driver of your choice and point the driver at it:

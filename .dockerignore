@@ -15,4 +15,3 @@ site/
 
 # Policies are mounted at run time (LEAPP_POLICY_PATH), never baked in
 config/policies/
-camera_check/
