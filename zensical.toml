@@ -20,6 +20,7 @@ nav = [
     { "Low-level" = "low-level.md" },
     { "Controllers" = "controllers.md" },
     { "Sensors" = "sensors.md" },
+    { "Cameras" = "cameras.md" },
     { "Teleop & Foxglove" = "tools.md" },
   ] },
   { "Policies" = [

@@ -42,4 +42,5 @@ ros2 run go1_tools keyboard_teleop
 | `go1_description` | URDF/xacro + meshes (one model for both modes) |
 | `go1_bringup` | launch files, `stand` command |
 | `go1_isaac_deploy` | run Isaac Lab / Isaac Sim policies with Isaac ROS Deploy ([Isaac ROS Deploy guide](isaac-deploy.md)) |
+| `go1_cameras` | the robot's built-in cameras as images, and their setup screen |
 | `go1_tools` | keyboard teleop, Foxglove bridge (dev only) |

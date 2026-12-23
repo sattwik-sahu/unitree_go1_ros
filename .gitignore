@@ -16,3 +16,6 @@ site/
 config/policies/
 sim_output/
 __pycache__/
+
+# Test pictures from camera_setup
+camera_check/

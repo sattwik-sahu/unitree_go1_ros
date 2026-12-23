@@ -4,6 +4,8 @@
 #   docker compose --profile low up           # low level (ros2_control)
 #   LEAPP_POLICY_PATH=./config/policies/<export> docker compose --profile policy up
 #                                             # low level + Isaac policy (Isaac ROS Deploy, GPU)
+#   GO1_CAMERAS=face,chin docker compose --profile low up   # + the robot's own cameras
+#   docker compose run --rm camera_setup      # once per robot, before using the cameras
 #   docker compose --profile high --profile zenoh up   # + Zenoh router
 #
 # Simulated robot first (Isaac Sim, see docs/simulation.md): add the sim
@@ -29,7 +31,8 @@ x-go1-control: &go1-control
     RMW_IMPLEMENTATION: "${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}"
     # UDP only: Fast DDS shared memory breaks between containers running as
     # different users (this one is root, the devcontainer is uid 1000).
-    FASTDDS_BUILTIN_TRANSPORTS: "${FASTDDS_BUILTIN_TRANSPORTS:-UDPv4}"
+    # 4 MB buffers: with the small default ones, camera images arrive in jerks.
+    FASTDDS_BUILTIN_TRANSPORTS: "${FASTDDS_BUILTIN_TRANSPORTS:-UDPv4?max_msg_size=65000B&sockets_size=4MB}"
   stop_signal: SIGINT
   stop_grace_period: 10s
 
@@ -123,6 +126,47 @@ services:
       namespace:=${GO1_NAMESPACE:-go1}
       use_mock_hardware:=${GO1_MOCK_HARDWARE:-false}
       ${GO1_ROBOT_IP:+robot_ip:=${GO1_ROBOT_IP}}
+
+  # The robot's own cameras (docs/cameras.md). Starts with every level, and exits
+  # at once when GO1_CAMERAS is empty (the default).
+  go1_cameras: &go1-cameras
+    <<: *go1-control
+    profiles:
+      - high
+      - low
+    volumes:
+      - ${GO1_CAMERAS_PARAMS:-./config/params.cameras.yaml}:/ros2_ws/config/params.cameras.yaml:ro
+    command: >
+      ros2 launch go1_cameras cameras.launch.py
+      params_file:=/ros2_ws/config/params.cameras.yaml
+      cameras:=${GO1_CAMERAS:-none}
+      namespace:=${GO1_NAMESPACE:-go1}
+
+  # Same, from the policy image: one ROS 2 distro per robot
+  go1_cameras_policy:
+    <<: *go1-cameras
+    image: go1_control:isaac
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: isaac
+    profiles:
+      - policy
+
+  # Camera setup screen: docker compose run --rm camera_setup
+  camera_setup:
+    image: go1_camera_setup:latest
+    build:
+      context: ./src/go1_cameras
+      dockerfile: setup/Dockerfile
+    profiles:
+      - setup
+    network_mode: host
+    volumes:
+      - .:/repo  # saves your choice in .env and test pictures in camera_check/
+    environment:
+      TERM: xterm-256color
+      COLORTERM: truecolor
 
   # Simulated Go1 in Isaac Sim, on the robot's UDP ports (GPU). Run it with the
   # driver of your choice and point the driver at it:

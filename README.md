@@ -26,6 +26,13 @@ docker compose --profile high up
 docker compose --profile low up
 ```
 
+Built-in cameras (off by default, see [Cameras](https://sattwik-sahu.github.io/unitree_go1_ros/cameras/)):
+
+```bash
+docker compose run --rm camera_setup                   # once per robot
+GO1_CAMERAS=face,chin docker compose --profile low up
+```
+
 From the devcontainer (`devpod up . --ide openvscode`):
 
 ```bash
@@ -134,6 +141,7 @@ See [Test in simulation](https://sattwik-sahu.github.io/unitree_go1_ros/simulati
 |---|---|
 | Robot IP, ports, limits | `config/params.high.yaml`, `config/params.low.yaml` (IP also `GO1_ROBOT_IP`) |
 | Isaac policy controllers (rate, gains, safety) | `config/params.policy.yaml` ([guide](docs/policy-params.md)) |
+| Built-in cameras | `GO1_CAMERAS` in `.env`, `config/params.cameras.yaml` |
 | Domain ID, middleware (Fast DDS / Cyclone / Zenoh) | `.env` (see `.env.example`) |
 
 ## Packages
@@ -144,6 +152,7 @@ See [Test in simulation](https://sattwik-sahu.github.io/unitree_go1_ros/simulati
 | `go1_description` | URDF/xacro + meshes (shared by both modes) |
 | `go1_bringup` | launch files, `stand` command |
 | `go1_isaac_deploy` | Isaac Lab / Isaac Sim policies via Isaac ROS Deploy |
+| `go1_cameras` | the robot's built-in cameras as images, and their setup screen |
 | `go1_tools` | keyboard teleop, Foxglove bridge + layout (dev only) |
 | `sim/` (not a ROS package) | simulated Go1 for Isaac Sim, see [Test in simulation](docs/simulation.md) |
 

@@ -1,0 +1,9 @@
+# Which cameras to publish is NOT set here: use GO1_CAMERAS (see docs/cameras.md).
+/**/go1_cameras:
+  ros__parameters:
+    eyes: ["left"]        # each camera is a stereo pair: ["left"], ["right"] or ["left", "right"]
+    resolution: full      # full: 928x800 per eye, half: 464x400 per eye
+    fps: 15               # 1-30
+    bitrate_kbps: 6000    # video quality per camera, robot -> this computer
+    jpeg_quality: 80      # for the .../compressed topics
+    latency: 0.0          # s, camera -> here. Subtracted from the image time stamps

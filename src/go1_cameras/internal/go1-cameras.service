@@ -1,0 +1,12 @@
+[Unit]
+Description=Go1 camera agent (streams cameras to ROS 2 on request)
+After=network.target
+
+[Service]
+# root: it must stop Unitree programs that hold a camera
+ExecStart=/usr/bin/python3 /usr/local/lib/go1-cameras/go1_camera_agent.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

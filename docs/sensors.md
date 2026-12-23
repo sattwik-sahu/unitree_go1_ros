@@ -29,4 +29,4 @@ ros2 topic echo /go1/imu_sensor_broadcaster/imu --once   # low-level
 
 ## Not exposed
 
-The Go1's cameras, ultrasound sensors and onboard Jetsons/Pi run their own software and are not part of this driver.
+The Go1's ultrasound sensors are not part of this driver. For the built-in cameras, see [Cameras](cameras.md).

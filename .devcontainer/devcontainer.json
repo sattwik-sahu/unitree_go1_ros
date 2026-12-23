@@ -15,7 +15,7 @@
   "containerEnv": {
     "ROS_DOMAIN_ID": "${localEnv:ROS_DOMAIN_ID:0}",
     "RMW_IMPLEMENTATION": "${localEnv:RMW_IMPLEMENTATION:rmw_fastrtps_cpp}",
-    "FASTDDS_BUILTIN_TRANSPORTS": "UDPv4",
+    "FASTDDS_BUILTIN_TRANSPORTS": "UDPv4?max_msg_size=65000B&sockets_size=4MB",
     "COLCON_DEFAULTS_FILE": "/ros2_ws/.devcontainer/colcon-defaults.yaml"
   },
 

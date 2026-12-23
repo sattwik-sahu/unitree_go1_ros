@@ -24,7 +24,7 @@
 ??? question "Topics visible, but no data between containers"
     - Same `ROS_DOMAIN_ID` and `RMW_IMPLEMENTATION` everywhere?
     - Zenoh: is a router running? (`docker compose --profile zenoh up`)
-    - Keep `FASTDDS_BUILTIN_TRANSPORTS=UDPv4` (already set in compose and the devcontainer).
+    - Keep `FASTDDS_BUILTIN_TRANSPORTS` on `UDPv4` (already set in compose and the devcontainer).
       Fast DDS shared memory fails between containers running as different users.
 
 ??? question "Red squiggles in the editor"

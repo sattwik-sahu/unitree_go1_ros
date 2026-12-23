@@ -19,6 +19,7 @@ Set these in your shell or in a `.env` file (`cp .env.example .env`):
 | `GO1_HIGH_PARAMS` | `config/params.high.yaml` | high-level params file |
 | `GO1_LOW_PARAMS` | `config/params.low.yaml` | low-level params file |
 | `GO1_ROBOT_IP` | from the params file | robot address; `127.0.0.1` for the [simulator](simulation.md) |
+| `GO1_CAMERAS` | empty (off) | [built-in cameras](cameras.md) to publish, e.g. `face,chin` |
 | `ROS_DOMAIN_ID` | `0` | pick a unique one on shared networks |
 | `RMW_IMPLEMENTATION` | `rmw_fastrtps_cpp` | middleware, see below |
 
